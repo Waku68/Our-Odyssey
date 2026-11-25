@@ -63,7 +63,7 @@ SQL Editor に `supabase/photos.sql` を貼って実行する（ほかの写真�
 
 ### 気をつけること
 
-- Supabase の無料プランは、1週間使われないとプロジェクトが一時停止します。停止したら管理画面から再開できます。
+- Supabase の無料プランは、1週間使われないとプロジェクトが一時停止します。止まらないように、GitHub Actions（`.github/workflows/keep-supabase-awake.yml`）が毎日1回データベースに軽く問い合わせています。届かなかった日は Actions が赤くなり、GitHub からメールが届きます。そのときは管理画面から再開してください。GitHub は、60日間コミットがないリポジトリの定期実行を自動で止めるので、メールで知らせが来たら Actions の画面で有効にもどしてください。
 - 秘密鍵（`VAPID_PRIVATE_KEY`）、`CRON_SECRET`、service role key はこのリポジトリに置かないこと。anon key と VAPID の公開鍵は置いて大丈夫です。
 - `assets/` のチューリップの写真は仮のものです。自分たちで撮った写真か、利用が許可されている素材に差し替えてください。
 
