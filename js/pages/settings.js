@@ -1,14 +1,14 @@
 // SETTINGS：名前、言語、色のテーマ、パスワード、通知、バックアップ、ログアウト。
-import { CONFIG } from '../config.js?v=75';
-import { h } from '../dom.js?v=75';
-import { lang, tr, setLang } from '../i18n.js?v=75';
-import { today } from '../dates.js?v=75';
-import { store, data, me, nameOf, partner } from '../state.js?v=75';
-import { ask, notice } from '../ask.js?v=75';
-import { localKey } from '../store.js?v=75';
-import { morePhotos } from '../photos.js?v=75';
-import * as theme from '../theme.js?v=75';
-import { act, refresh, draw, pageNav, pageHead, tellSwLang, start } from '../shell.js?v=75';
+import { CONFIG } from '../config.js?v=76';
+import { h } from '../dom.js?v=76';
+import { lang, tr, setLang } from '../i18n.js?v=76';
+import { today } from '../dates.js?v=76';
+import { store, data, me, nameOf, partner } from '../state.js?v=76';
+import { ask, notice } from '../ask.js?v=76';
+import { localKey } from '../store.js?v=76';
+import { morePhotos } from '../photos.js?v=76';
+import * as theme from '../theme.js?v=76';
+import { act, refresh, draw, pageNav, pageHead, tellSwLang, start } from '../shell.js?v=76';
 
 const b64ToBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 async function enablePush() {

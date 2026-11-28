@@ -1,33 +1,33 @@
 // HOME：日数（DAYS）と2人の写真、その下の年表。
-import { CONFIG } from '../config.js?v=75';
-import { h, svgIcon, reduceMotion } from '../dom.js?v=75';
-import { tr } from '../i18n.js?v=75';
-import { today, daysBetween, nextMonthly, nextYearly, spanLabel, plural, dots, md } from '../dates.js?v=75';
-import { store, data, me, byCreated } from '../state.js?v=75';
-import { newMark, entryNew } from '../seen.js?v=75';
-import { photoImg, pickPhoto } from '../photos.js?v=75';
-import { act, fadeIn } from '../shell.js?v=75';
-import { openDetail, addEntry } from '../entries.js?v=75';
-import { todaysTapes, saveDays, cheer } from '../keepsake.js?v=75';
+import { CONFIG } from '../config.js?v=76';
+import { h, svgIcon, reduceMotion } from '../dom.js?v=76';
+import { tr } from '../i18n.js?v=76';
+import { today, daysBetween, nextMonthly, nextYearly, spanLabel, plural, dots, md } from '../dates.js?v=76';
+import { store, data, me, byCreated } from '../state.js?v=76';
+import { newMark, entryNew } from '../seen.js?v=76';
+import { photoImg, pickPhoto } from '../photos.js?v=76';
+import { act, fadeIn } from '../shell.js?v=76';
+import { openDetail, addEntry } from '../entries.js?v=76';
+import { todaysTapes, saveDays, cheer } from '../keepsake.js?v=76';
 
 // 記念日のテープ：写真の下のほうに、記念日1つにつき1本。＼ ／ ＼ と向きも字の流れもかわりばんこ（紙・紺・紙）。
 // 位置は写真の台の上から測るので、写真といっしょに動く。
 // テープは動かさない。重なるところで字が隠れないように少しはなし、下になるテープの字は交わる側からよけて置く。[高さ, 傾き, 字をずらす量]
 const TAPES = { 1: [[235, 8, 0]], 2: [[222, 8, -36], [250, -7, 0]], 3: [[208, 8, -50], [232, -7, 0], [256, 6, 50]] };
 // 記念日にアプリを開いたときだけ、紙ふぶきを飛ばして、テープを1本ずつ端から伸ばす（タブを行き来しても、もう一度はやらない）。
-// 開いた直後に読みこみ直しで描きなおしても途中で消えないよう、最初の3秒のあいだに描いたテープは伸ばす
+// 開いた直後に読みこみ直しで描きなおしても途中で消えないよう、最初の4秒のあいだに描いたテープは伸ばす
 let cheeredAt = 0;
 function tapeStrip(list) {
   if (!list.length) return null;
   const n = list.length, ht = n === 3 ? 24 : 28;
   if (!cheeredAt && !reduceMotion()) { cheeredAt = Date.now(); cheer(); }
-  const grow = cheeredAt && Date.now() - cheeredAt < 3000;
+  const grow = cheeredAt && Date.now() - cheeredAt < 4000;
   return h('div', { class: `tapes${grow ? ' grow' : ''}` },
     h('p', { class: 'vh' }, list.map((x) => x.say).join(' ')),
     list.map((x, i) => {
       const [y, r, tx] = TAPES[n][i];
       return h('div', { class: `tape ${i % 2 ? 'navy' : 'paper'} ${x.en ? 'en' : 'ja'}${n === 3 ? ' thin' : ''}`, 'aria-hidden': 'true',
-        style: `top:${y - ht / 2}px;height:${ht}px;transform:rotate(${r}deg);animation-delay:${0.45 + i * 0.32}s` },
+        style: `top:${y - ht / 2}px;height:${ht}px;transform:rotate(${r}deg);animation-delay:${0.45 + i * 0.64}s` },
       // 字は5回ならべて、まんなかの1つがテープの中央（から tx ずらした所）に来るようにする
       h('div', { class: 'track', style: `transform:translateX(${tx}px)` }, Array.from({ length: 5 }, () => h('span', {}, x.card))));
     }));

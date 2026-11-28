@@ -90,7 +90,7 @@ img { max-width: 100%; display: block; }
 .tape.thin.ja { font-size: 12px; }
 /* 記念日にアプリを開いたとき：テープが端から伸びてくる（紙は左から、紺は右から。見えているのはテープの 18.75%〜81.25%） */
 @media (prefers-reduced-motion: no-preference) {
-  .tapes.grow .tape { animation: tapeL .65s cubic-bezier(.2, .8, .2, 1) both; }
+  .tapes.grow .tape { animation: tapeL 1.3s cubic-bezier(.2, .8, .2, 1) both; }
   .tapes.grow .tape.navy { animation-name: tapeR; }
 }
 @keyframes tapeL { from { clip-path: inset(-12px 81.25% -12px -12px); } to { clip-path: inset(-12px -12px -12px -12px); } }
