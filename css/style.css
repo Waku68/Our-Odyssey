@@ -88,6 +88,15 @@ img { max-width: 100%; display: block; }
 .tape.ja { font-weight: 800; font-size: 13px; }
 .tape.thin.en { font-size: 14px; }
 .tape.thin.ja { font-size: 12px; }
+/* 記念日にアプリを開いたとき：テープが端から伸びてくる（紙は左から、紺は右から。見えているのはテープの 18.75%〜81.25%） */
+@media (prefers-reduced-motion: no-preference) {
+  .tapes.grow .tape { animation: tapeL .65s cubic-bezier(.2, .8, .2, 1) both; }
+  .tapes.grow .tape.navy { animation-name: tapeR; }
+}
+@keyframes tapeL { from { clip-path: inset(-12px 81.25% -12px -12px); } to { clip-path: inset(-12px -12px -12px -12px); } }
+@keyframes tapeR { from { clip-path: inset(-12px -12px -12px 81.25%); } to { clip-path: inset(-12px -12px -12px -12px); } }
+/* 紙ふぶき（画面いっぱい、さわれない） */
+.cheer { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 60; pointer-events: none; }
 .hero-pin.on { margin-bottom: -32vh; }
 .hero-pin.on > .home { position: sticky; will-change: opacity, transform; backface-visibility: hidden; }
 .hero-pin.native > .home { animation: hero-out linear both; animation-timeline: scroll(root); animation-range: var(--fade-start, 0px) var(--fade-end, 600px); }

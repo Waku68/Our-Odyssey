@@ -1,5 +1,5 @@
-import { h } from './dom.js?v=74';
-import { store, data, me } from './state.js?v=74';
+import { h } from './dom.js?v=75';
+import { store, data, me } from './state.js?v=75';
 
 /* ---------- NEW! のしるし ----------
    相手が足したり変えたりしたもの（ひとことも）に「NEW!」を貼る。画面に0.7秒ほど映ったら「見た」ことにして、

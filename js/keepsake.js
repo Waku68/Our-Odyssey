@@ -1,13 +1,13 @@
 // その日の日数を1枚の画像にして保存する（ホームの SAVE）。
 // 横 1080 で、縦はその端末の画面と同じ比率（iPhone なら 1080×2340 くらい。写真アプリで上下にすきまが出ないように）。並びはホームとだいたい同じで、タブ・SAVE・時計は入れない。記念日の日は、ホームと同じテープも入れる。
 // iPhone では共有の画面の「画像を保存」で写真アプリに入る。共有が使えないブラウザではダウンロードになる。
-import { CONFIG } from './config.js?v=74';
-import { h } from './dom.js?v=74';
-import { tr } from './i18n.js?v=74';
-import { today, daysBetween, nextMonthly, nextYearly, spanLabel, plural, dots } from './dates.js?v=74';
-import { store, data, byCreated } from './state.js?v=74';
-import { TH } from './theme.js?v=74';
-import { showDialog, closeDialog } from './forms.js?v=74';
+import { CONFIG } from './config.js?v=75';
+import { h, reduceMotion } from './dom.js?v=75';
+import { tr } from './i18n.js?v=75';
+import { today, daysBetween, nextMonthly, nextYearly, spanLabel, plural, dots } from './dates.js?v=75';
+import { store, data, byCreated } from './state.js?v=75';
+import { TH } from './theme.js?v=75';
+import { showDialog, closeDialog } from './forms.js?v=75';
 
 // 3 YEARS 10 MONTHS のような英語の長さ（テープの字。どの言語のときも英字で書く）
 const enSpan = (months) => {
@@ -233,4 +233,41 @@ async function saveDays() {
   }
 }
 
-export { todaysTapes, saveDays };
+/* ---------- 記念日の紙ふぶき（画面の下の両すみからクラッカーのように） ---------- */
+function cheer() {
+  if (reduceMotion()) return;
+  const w = innerWidth, ht = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+  const c = h('canvas', { class: 'cheer', 'aria-hidden': 'true' });
+  c.width = w * dpr; c.height = ht * dpr;
+  document.body.append(c);
+  const g = c.getContext('2d'); g.scale(dpr, dpr);
+  const colors = [TH.navy, TH.pinkD, TH.accent, TH.paper, '#F2C14E', '#8FB3E8'];
+  const bits = [];
+  for (const side of [0, 1]) {
+    for (let i = 0; i < 80; i++) {
+      const a = 0.12 + Math.random() * 0.62, v = (0.9 + Math.random() * 0.9) * Math.min(ht, 900) / 52;
+      bits.push({ x: side ? w + 4 : -4, y: ht * 0.82, vx: (side ? -1 : 1) * v * Math.sin(a), vy: -v * Math.cos(a),
+        r: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.35, s: 5 + Math.random() * 6, kind: Math.random() < 0.25 ? 'dot' : Math.random() < 0.5 ? 'strip' : 'rect',
+        color: colors[Math.floor(Math.random() * colors.length)], wob: Math.random() * 6.3 });
+    }
+  }
+  const start = performance.now(), LIFE = 3200;
+  const frame = (now) => {
+    const age = now - start;
+    g.clearRect(0, 0, w, ht);
+    g.globalAlpha = Math.max(0, Math.min(1, (LIFE - age) / 600));
+    for (const p of bits) {
+      p.vy += 0.32; p.vx *= 0.985; p.vy *= 0.985; p.x += p.vx + Math.sin((p.wob += 0.12)) * 0.6; p.y += p.vy; p.r += p.vr;
+      if (p.y > ht + 20) continue;
+      g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.color;
+      if (p.kind === 'dot') { g.beginPath(); g.arc(0, 0, p.s * 0.45, 0, Math.PI * 2); g.fill(); }
+      else if (p.kind === 'strip') g.fillRect(-p.s * 0.2, -p.s, p.s * 0.4, p.s * 2);
+      else g.fillRect(-p.s / 2, -p.s * 0.35 * Math.abs(Math.cos(p.wob)) - 1, p.s, p.s * 0.7 * Math.abs(Math.cos(p.wob)) + 2);
+      g.restore();
+    }
+    if (age < LIFE) requestAnimationFrame(frame); else c.remove();
+  };
+  setTimeout(() => requestAnimationFrame(frame), 250);
+}
+
+export { todaysTapes, saveDays, cheer };
