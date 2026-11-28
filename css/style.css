@@ -79,20 +79,15 @@ img { max-width: 100%; display: block; }
 .save-days svg { width: 14px; height: 14px; display: block; }
 /* 記念日のテープ（写真の下のほう）。左右は .home の外まで伸ばして切る */
 .tapes { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-.tape { position: absolute; left: -30%; width: 160%; display: flex; align-items: center; overflow: hidden; white-space: nowrap; line-height: 1; box-shadow: 0 3px 8px rgb(var(--navy-rgb) / .22); }
+.tape { position: absolute; left: -30%; width: 160%; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; line-height: 1; box-shadow: 0 3px 8px rgb(var(--navy-rgb) / .22); }
 .tape .track { display: flex; flex: none; }
-.tape .track span { padding-right: 18px; }
+.tape .track span { padding: 0 12px; }
 .tape.paper { color: var(--navy); background: rgb(var(--paper-rgb) / .93) repeating-linear-gradient(-45deg, rgb(var(--navy-rgb) / .07) 0 6px, transparent 6px 12px); box-shadow: 0 2px 6px rgb(var(--navy-rgb) / .18); }
 .tape.navy { background: var(--navy); color: var(--pink); }
 .tape.en { font-family: var(--en); font-size: 16px; letter-spacing: .07em; }
 .tape.ja { font-weight: 800; font-size: 13px; }
-.tape.thin.en { font-size: 15px; }
-.tape.thin.ja { font-size: 12.5px; }
-@media (prefers-reduced-motion: no-preference) {
-  .tape .track { animation: ticker 24s linear infinite; }
-  .tape.rev .track { animation-direction: reverse; animation-duration: 20s; }
-}
-@keyframes ticker { to { transform: translateX(-50%); } }
+.tape.thin.en { font-size: 14px; }
+.tape.thin.ja { font-size: 12px; }
 .hero-pin.on { margin-bottom: -32vh; }
 .hero-pin.on > .home { position: sticky; will-change: opacity, transform; backface-visibility: hidden; }
 .hero-pin.native > .home { animation: hero-out linear both; animation-timeline: scroll(root); animation-range: var(--fade-start, 0px) var(--fade-end, 600px); }

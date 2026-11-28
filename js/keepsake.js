@@ -1,13 +1,13 @@
 // その日の日数を1枚の画像にして保存する（ホームの SAVE）。
-// 縦長 1080×1920。並びはホームとだいたい同じで、タブ・SAVE・時計は入れない。記念日の日は、ホームと同じテープも入れる。
+// 横 1080 で、縦はその端末の画面と同じ比率（iPhone なら 1080×2340 くらい。写真アプリで上下にすきまが出ないように）。並びはホームとだいたい同じで、タブ・SAVE・時計は入れない。記念日の日は、ホームと同じテープも入れる。
 // iPhone では共有の画面の「画像を保存」で写真アプリに入る。共有が使えないブラウザではダウンロードになる。
-import { CONFIG } from './config.js?v=73';
-import { h } from './dom.js?v=73';
-import { tr } from './i18n.js?v=73';
-import { today, daysBetween, nextMonthly, nextYearly, spanLabel, plural, dots } from './dates.js?v=73';
-import { store, data, byCreated } from './state.js?v=73';
-import { TH } from './theme.js?v=73';
-import { showDialog, closeDialog } from './forms.js?v=73';
+import { CONFIG } from './config.js?v=74';
+import { h } from './dom.js?v=74';
+import { tr } from './i18n.js?v=74';
+import { today, daysBetween, nextMonthly, nextYearly, spanLabel, plural, dots } from './dates.js?v=74';
+import { store, data, byCreated } from './state.js?v=74';
+import { TH } from './theme.js?v=74';
+import { showDialog, closeDialog } from './forms.js?v=74';
 
 // 3 YEARS 10 MONTHS のような英語の長さ（テープの字。どの言語のときも英字で書く）
 const enSpan = (months) => {
@@ -16,7 +16,7 @@ const enSpan = (months) => {
 };
 
 // 今日の記念日。テープ1本に1つで、月ごとの記念日 → 100日ごと → MORE で足した記念日（◯年）の順。4つ目からは3本目にまとめる
-//  text：ホームで流す字　card：画像の中で止める字　en：英字（Anton）で書くか　say：読み上げ用
+//  text：長い字（いまは使っていない）　card：テープに書く短い字（ホームも画像も）　en：英字（Anton）で書くか　say：読み上げ用
 function todaysTapes(t = today()) {
   const days = daysBetween(CONFIG.START_DATE, t);
   const out = [];
@@ -41,7 +41,10 @@ function todaysTapes(t = today()) {
 }
 
 /* ---------- 画像を描く ---------- */
-const W = 1080, H = 1920, FILM = '#FBF9F4';
+const W = 1080, FILM = '#FBF9F4';
+let H = 1920;
+// 画面の縦横の比率（16:9 より細長くはしない・2.4 倍まで）。中身は 1920 の高さで並べて、のびたぶんは上に 7 割・下に 3 割あける
+const screenH = () => { const s = window.screen || {}; const r = Math.max(s.width || 0, s.height || 0) / (Math.min(s.width || 0, s.height || 0) || 1); return Math.round(W * Math.min(2.4, Math.max(16 / 9, r || 16 / 9))); };
 const EN = (px) => `400 ${px}px Anton, "M PLUS 1p", sans-serif`;
 const JA = (px) => `800 ${px}px "M PLUS 1p", sans-serif`;
 const rgba = (hex, a) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return `rgba(${r},${g},${b},${a})`; };
@@ -82,7 +85,7 @@ function flower(ctx, img, x, w) {
   const fade = g.createLinearGradient(0, 0, 0, ht);
   fade.addColorStop(0, '#000'); fade.addColorStop(0.62, '#000'); fade.addColorStop(0.97, 'rgba(0,0,0,0)');
   g.fillStyle = fade; g.fillRect(0, 0, w, ht);
-  ctx.drawImage(o, x, H - ht);
+  ctx.drawImage(o, x, 1920 + (H - 1920) * 0.3 - ht);
 }
 // テープ：1本目・3本目は紙（ストライプ）、2本目は紺。字は流れないので、まんなかで読めるように置く
 function tape(ctx, t, i, { cy, r, hgt, tx = 0 }) {
@@ -127,9 +130,12 @@ async function render(t) {
     ...['a', 'b'].map((k) => store.photoUrl(heroPhoto(k)).then(loadImage).catch(() => null)),
     loadImage('assets/tulip-blue.webp'), loadImage('assets/tulip-pink.webp')]);
 
+  H = screenH();
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const ctx = c.getContext('2d');
   ctx.fillStyle = TH.pink; ctx.fillRect(0, 0, W, H);
+  // 花は画像の下の端から生やす。ほかは 1920 の高さで並べたものを、のびたぶんの 7 割だけ下げる
+  ctx.translate(0, (H - 1920) * 0.7);
 
   // はじめた日（紺地にピンク）
   const since = `SINCE ${dots(CONFIG.START_DATE)}`;
@@ -211,6 +217,7 @@ async function saveDays() {
     const blob = await render(t);
     file = new File([blob], name, { type: 'image/png' });
     url = URL.createObjectURL(blob);
+    box.style.aspectRatio = `${W} / ${H}`; box.style.width = `min(100%, calc(52vh * ${W} / ${H}))`;
     img.src = url; box.classList.remove('busy'); save.disabled = false;
   } catch (e) {
     box.classList.remove('busy'); img.remove();
