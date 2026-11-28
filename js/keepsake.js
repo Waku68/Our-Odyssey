@@ -43,7 +43,7 @@ function todaysTapes(t = today()) {
 /* ---------- 画像を描く ---------- */
 const W = 1080, FILM = '#FBF9F4';
 let H = 1920;
-// 画面の縦横の比率（16:9 より細長くはしない・2.4 倍まで）。中身は 1920 の高さで並べて、のびたぶんは上に 7 割・下に 3 割あける
+// 画面の縦横の比率（16:9 より細長くはしない・2.4 倍まで）。中身は iPhone の 1080×2340 で並べて、ちがう比率ならそれに合わせて縮める
 const screenH = () => { const s = window.screen || {}; const r = Math.max(s.width || 0, s.height || 0) / (Math.min(s.width || 0, s.height || 0) || 1); return Math.round(W * Math.min(2.4, Math.max(16 / 9, r || 16 / 9))); };
 const EN = (px) => `400 ${px}px Anton, "M PLUS 1p", sans-serif`;
 const JA = (px) => `800 ${px}px "M PLUS 1p", sans-serif`;
@@ -68,11 +68,11 @@ async function loadImage(url) {
 function polaroid(ctx, img, { x, y, w, h: ht, r }) {
   ctx.save();
   ctx.translate(x + w / 2, y + ht / 2); ctx.rotate((r * Math.PI) / 180);
-  ctx.shadowColor = rgba(TH.navy, 0.22); ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
+  ctx.shadowColor = rgba(TH.navy, 0.22); ctx.shadowBlur = 34; ctx.shadowOffsetY = 14;
   ctx.fillStyle = FILM; ctx.fillRect(-w / 2, -ht / 2, w, ht);
   ctx.shadowColor = 'transparent';
-  const iw = w - 36, ih = ht - 51, sw = img.width, sh = img.height, k = Math.max(iw / sw, ih / sh);
-  ctx.drawImage(img, (sw - iw / k) / 2, (sh - ih / k) / 2, iw / k, ih / k, -w / 2 + 18, -ht / 2 + 18, iw, ih);
+  const iw = w - 40, ih = ht - 58, sw = img.width, sh = img.height, k = Math.max(iw / sw, ih / sh);
+  ctx.drawImage(img, (sw - iw / k) / 2, (sh - ih / k) / 2, iw / k, ih / k, -w / 2 + 20, -ht / 2 + 20, iw, ih);
   ctx.restore();
 }
 // チューリップ：下の端から生やして、下のほうは消していく（ホームの mask と同じ）
@@ -85,7 +85,7 @@ function flower(ctx, img, x, w) {
   const fade = g.createLinearGradient(0, 0, 0, ht);
   fade.addColorStop(0, '#000'); fade.addColorStop(0.62, '#000'); fade.addColorStop(0.97, 'rgba(0,0,0,0)');
   g.fillStyle = fade; g.fillRect(0, 0, w, ht);
-  ctx.drawImage(o, x, 1920 + (H - 1920) * 0.3 - ht);
+  ctx.drawImage(o, x, D - ht);
 }
 // テープ：1本目・3本目は紙（ストライプ）、2本目は紺。字は流れないので、まんなかで読めるように置く
 function tape(ctx, t, i, { cy, r, hgt, tx = 0 }) {
@@ -113,10 +113,12 @@ function tape(ctx, t, i, { cy, r, hgt, tx = 0 }) {
 // テープの置き場所（写真の台の上から、テープのまんなかまで）・傾き・太さ・字をずらす量。本数ごと
 // テープは重なるので、下になるテープの字は、上のテープと交わる側からよけて置く（1本目は左へ、3本目は右へ）
 const CARD_TAPES = {
-  1: [{ cy: 567, r: 8, hgt: 78 }],
-  2: [{ cy: 522, r: 8, hgt: 78, tx: -120 }, { cy: 612, r: -7, hgt: 78 }],
-  3: [{ cy: 475, r: 8, hgt: 66, tx: -170 }, { cy: 555, r: -7, hgt: 66 }, { cy: 635, r: 6, hgt: 66, tx: 170 }],
+  1: [{ cy: 655, r: 8, hgt: 84 }],
+  2: [{ cy: 605, r: 8, hgt: 84, tx: -130 }, { cy: 705, r: -7, hgt: 84 }],
+  3: [{ cy: 555, r: 8, hgt: 72, tx: -190 }, { cy: 643, r: -7, hgt: 72 }, { cy: 731, r: 6, hgt: 72, tx: 190 }],
 };
+// 並べる大きさ（iPhone の画面の比率）
+const D = 2340;
 
 async function render(t) {
   const days = daysBetween(CONFIG.START_DATE, t);
@@ -134,49 +136,55 @@ async function render(t) {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const ctx = c.getContext('2d');
   ctx.fillStyle = TH.pink; ctx.fillRect(0, 0, W, H);
-  // 花は画像の下の端から生やす。ほかは 1920 の高さで並べたものを、のびたぶんの 7 割だけ下げる
-  ctx.translate(0, (H - 1920) * 0.7);
+  // 1080×2340 で並べる。画面がそれより短ければ全体を縮めてまんなかへ、長ければ上を少し多めにあける
+  const k = Math.min(1, H / D);
+  ctx.translate((W - W * k) / 2, Math.max(0, H - D) * 0.6); ctx.scale(k, k);
+
+  // チューリップ：ホームと同じく画面の幅の 6 割の大きさで、写真の両わきから生やす（字の後ろ）
+  if (blue) flower(ctx, blue, -240, 670);
+  if (pink) flower(ctx, pink, W + 240 - 670, 670);
 
   // はじめた日（紺地にピンク）
-  const since = `SINCE ${dots(CONFIG.START_DATE)}`;
-  ctx.font = EN(33); spacing(ctx, 4);
-  const tw = ctx.measureText(since).width + 60;
-  ctx.fillStyle = TH.navy;
-  ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(W / 2 - tw / 2, 120, tw, 85, 9); else ctx.rect(W / 2 - tw / 2, 120, tw, 85); ctx.fill();
-  ctx.fillStyle = TH.pink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(since, W / 2 + 2, 165);
-  spacing(ctx, 0);
+  const tagAt = (text, y, filled) => {
+    ctx.font = EN(36); spacing(ctx, 4);
+    const tw = ctx.measureText(text).width + 64;
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(W / 2 - tw / 2, y, tw, 90, 9); else ctx.rect(W / 2 - tw / 2, y, tw, 90);
+    if (filled) { ctx.fillStyle = TH.navy; ctx.fill(); } else { ctx.lineWidth = 5; ctx.strokeStyle = TH.navy; ctx.stroke(); }
+    ctx.fillStyle = filled ? TH.pink : TH.navy; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, W / 2 + 2, y + 47);
+    spacing(ctx, 0);
+  };
+  tagAt(`SINCE ${dots(CONFIG.START_DATE)}`, 200, true);
 
   // 日数：ホームと同じく縦に引きのばして、白いずらし影
-  const num = String(days), F = 420;
+  const num = String(days), F = 500;
   ctx.font = EN(F); ctx.textBaseline = 'alphabetic';
   const nm = ctx.measureText(num);
   const asc = nm.actualBoundingBoxAscent || F * 0.85;
-  const fit = Math.min(1, 960 / (nm.width * 0.84));
-  const sx = 0.84 * fit, sy = 1.32 * fit, top = 266;
+  const fit = Math.min(1, 980 / (nm.width * 0.84));
+  const sx = 0.84 * fit, sy = 1.32 * fit, top = 350;
   ctx.save(); ctx.translate(W / 2, top); ctx.scale(sx, sy);
   ctx.fillStyle = TH.paper; ctx.fillText(num, F * 0.06, asc + F * 0.03);
   ctx.fillStyle = TH.navy; ctx.fillText(num, 0, asc);
   ctx.restore();
 
   // DAYS と、その上の DAYS と同じ幅の線
-  const unit = days === 1 ? 'DAY' : 'DAYS', UF = 294;
+  const unit = days === 1 ? 'DAY' : 'DAYS', UF = 340;
   ctx.font = EN(UF);
   const um = ctx.measureText(unit);
   const uw = um.width, uasc = um.actualBoundingBoxAscent || UF * 0.85;
-  const barTop = top + asc * sy + 42, barH = 24;
-  ctx.fillStyle = TH.paper; ctx.fillRect(W / 2 - uw / 2 + 15, barTop + 10, uw, barH);
+  const barTop = top + asc * sy + 48, barH = 28;
+  ctx.fillStyle = TH.paper; ctx.fillRect(W / 2 - uw / 2 + 17, barTop + 11, uw, barH);
   ctx.fillStyle = TH.navy; ctx.fillRect(W / 2 - uw / 2, barTop, uw, barH);
-  const unitTop = barTop + barH + 53;
+  const unitTop = barTop + barH + 60;
   ctx.fillText(unit, W / 2, unitTop + uasc);
 
-  // 写真の台：チューリップ → 写真2枚 → テープ
-  const stage = unitTop + uasc + 34;
-  if (blue) flower(ctx, blue, -292, 518);
-  if (pink) flower(ctx, pink, W + 292 - 518, 518);
-  if (a) polaroid(ctx, a, { x: 184, y: stage + 30, w: 443, h: 570, r: -4 });
-  if (b) polaroid(ctx, b, { x: 508, y: stage + 114, w: 410, h: 516, r: 5 });
+  // 写真の台：写真2枚 → テープ。いちばん下に、保存した日
+  const stage = unitTop + uasc + 40;
+  if (a) polaroid(ctx, a, { x: 136, y: stage + 35, w: 510, h: 656, r: -4 });
+  if (b) polaroid(ctx, b, { x: 512, y: stage + 132, w: 472, h: 594, r: 5 });
   tapes.forEach((x, i) => { const p = CARD_TAPES[tapes.length][i]; tape(ctx, x, i, { ...p, cy: stage + p.cy }); });
+  tagAt(dots(t), Math.min(D - 130, stage + 840), false);
   [a, b, blue, pink].forEach((im) => im?.close?.());
 
   return new Promise((ok, ng) => c.toBlob((blob) => (blob ? ok(blob) : ng(new Error('toBlob'))), 'image/png'));
