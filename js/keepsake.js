@@ -85,7 +85,7 @@ function flower(ctx, img, x, w) {
   ctx.drawImage(o, x, H - ht);
 }
 // テープ：1本目・3本目は紙（ストライプ）、2本目は紺。字は流れないので、まんなかで読めるように置く
-function tape(ctx, t, i, { cy, r, hgt }) {
+function tape(ctx, t, i, { cy, r, hgt, tx = 0 }) {
   const navy = i % 2 === 1;
   ctx.save();
   ctx.translate(W / 2, cy); ctx.rotate((r * Math.PI) / 180);
@@ -104,14 +104,15 @@ function tape(ctx, t, i, { cy, r, hgt }) {
   ctx.font = t.en ? EN(Math.round(hgt * 0.54)) : JA(Math.round(hgt * 0.44));
   spacing(ctx, t.en ? Math.round(hgt * 0.05) : 0);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText([t.card, t.card, t.card].join('    '), 0, hgt * 0.04);
+  ctx.fillText([t.card, t.card, t.card].join('    '), tx, hgt * 0.04);
   ctx.restore();
 }
-// テープの置き場所（写真の台の上から、テープのまんなかまで）・傾き・太さ。本数ごと
+// テープの置き場所（写真の台の上から、テープのまんなかまで）・傾き・太さ・字をずらす量。本数ごと
+// テープは重なるので、下になるテープの字は、上のテープと交わる側からよけて置く（1本目は左へ、3本目は右へ）
 const CARD_TAPES = {
   1: [{ cy: 567, r: 8, hgt: 78 }],
-  2: [{ cy: 522, r: 8, hgt: 78 }, { cy: 612, r: -7, hgt: 78 }],
-  3: [{ cy: 495, r: 8, hgt: 72 }, { cy: 560, r: -7, hgt: 72 }, { cy: 625, r: 6, hgt: 72 }],
+  2: [{ cy: 522, r: 8, hgt: 78, tx: -120 }, { cy: 612, r: -7, hgt: 78 }],
+  3: [{ cy: 475, r: 8, hgt: 66, tx: -170 }, { cy: 555, r: -7, hgt: 66 }, { cy: 635, r: 6, hgt: 66, tx: 170 }],
 };
 
 async function render(t) {
@@ -144,9 +145,9 @@ async function render(t) {
   const num = String(days), F = 420;
   ctx.font = EN(F); ctx.textBaseline = 'alphabetic';
   const nm = ctx.measureText(num);
-  const asc = nm.actualBoundingBoxAscent || F * 0.72;
+  const asc = nm.actualBoundingBoxAscent || F * 0.85;
   const fit = Math.min(1, 960 / (nm.width * 0.84));
-  const sx = 0.84 * fit, sy = 1.32 * fit, top = 336;
+  const sx = 0.84 * fit, sy = 1.32 * fit, top = 266;
   ctx.save(); ctx.translate(W / 2, top); ctx.scale(sx, sy);
   ctx.fillStyle = TH.paper; ctx.fillText(num, F * 0.06, asc + F * 0.03);
   ctx.fillStyle = TH.navy; ctx.fillText(num, 0, asc);
@@ -156,15 +157,15 @@ async function render(t) {
   const unit = days === 1 ? 'DAY' : 'DAYS', UF = 294;
   ctx.font = EN(UF);
   const um = ctx.measureText(unit);
-  const uw = um.width, uasc = um.actualBoundingBoxAscent || UF * 0.72;
-  const barTop = top + asc * sy + 44, barH = 24;
+  const uw = um.width, uasc = um.actualBoundingBoxAscent || UF * 0.85;
+  const barTop = top + asc * sy + 42, barH = 24;
   ctx.fillStyle = TH.paper; ctx.fillRect(W / 2 - uw / 2 + 15, barTop + 10, uw, barH);
   ctx.fillStyle = TH.navy; ctx.fillRect(W / 2 - uw / 2, barTop, uw, barH);
-  const unitTop = barTop + barH + 88;
+  const unitTop = barTop + barH + 53;
   ctx.fillText(unit, W / 2, unitTop + uasc);
 
   // 写真の台：チューリップ → 写真2枚 → テープ
-  const stage = unitTop + uasc + 37;
+  const stage = unitTop + uasc + 34;
   if (blue) flower(ctx, blue, -292, 518);
   if (pink) flower(ctx, pink, W + 292 - 518, 518);
   if (a) polaroid(ctx, a, { x: 184, y: stage + 30, w: 443, h: 570, r: -4 });
