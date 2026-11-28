@@ -348,6 +348,21 @@ async function demoFlow(browser, lang) {
     log('hero a after 2 swaps each by both people:', await heroes(), '| slot shows photo:', await page.locator('.slot.a.has').count());
   }
   await placesMorePhotos(page, snap, lang, IMG, choose, ed);
+  // HOME の SAVE：その日の日数を画像にする（今日は記念日なのでテープ入り）。1080×1920 になっているか確かめて、画像も書き出す
+  await go(page, '#/'); await page.waitForTimeout(400); await page.evaluate(() => window.scrollTo(0, 0));
+  await page.locator('.save-days').click();
+  await page.locator('dialog.keep .keep-box:not(.busy)').waitFor({ timeout: 10000 });
+  await snap('home-save', 300);
+  const png = await page.evaluate(async () => {
+    const i = document.querySelector('dialog.keep .keep-img');
+    if (!i.complete) await new Promise((ok) => { i.onload = ok; });
+    const b = await (await fetch(i.src)).blob();
+    const data = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result.split(',')[1]); fr.readAsDataURL(b); });
+    return { size: `${i.naturalWidth}x${i.naturalHeight}`, data };
+  });
+  if (png.size !== '1080x1920') errors.push(`[demo/${lang}] SAVE image size: ${png.size}`);
+  fs.writeFileSync(path.join(out, `demo-${lang}-save.png`), Buffer.from(png.data, 'base64'));
+  await page.locator('dialog[open] .x').click(); await page.waitForTimeout(300);
   await ctx.close();
 }
 

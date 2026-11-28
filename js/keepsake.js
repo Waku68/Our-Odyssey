@@ -1,0 +1,220 @@
+// その日の日数を1枚の画像にして保存する（ホームの SAVE）。
+// 縦長 1080×1920。並びはホームとだいたい同じで、タブ・SAVE・時計は入れない。記念日の日は、ホームと同じテープも入れる。
+// iPhone では共有の画面の「画像を保存」で写真アプリに入る。共有が使えないブラウザではダウンロードになる。
+import { CONFIG } from './config.js?v=73';
+import { h } from './dom.js?v=73';
+import { tr } from './i18n.js?v=73';
+import { today, daysBetween, nextMonthly, nextYearly, spanLabel, plural, dots } from './dates.js?v=73';
+import { store, data, byCreated } from './state.js?v=73';
+import { TH } from './theme.js?v=73';
+import { showDialog, closeDialog } from './forms.js?v=73';
+
+// 3 YEARS 10 MONTHS のような英語の長さ（テープの字。どの言語のときも英字で書く）
+const enSpan = (months) => {
+  const y = Math.floor(months / 12), m = months % 12;
+  return [y && plural(y, 'year'), m && plural(m, 'month')].filter(Boolean).join(' ').toUpperCase();
+};
+
+// 今日の記念日。テープ1本に1つで、月ごとの記念日 → 100日ごと → MORE で足した記念日（◯年）の順。4つ目からは3本目にまとめる
+//  text：ホームで流す字　card：画像の中で止める字　en：英字（Anton）で書くか　say：読み上げ用
+function todaysTapes(t = today()) {
+  const days = daysBetween(CONFIG.START_DATE, t);
+  const out = [];
+  const nm = nextMonthly(CONFIG.START_DATE, t);
+  if (nm.months > 0 && nm.date === t) {
+    const s = enSpan(nm.months);
+    out.push({ en: true, text: `HAPPY ANNIVERSARY ✦ ${s} ✦`, card: `✦ HAPPY ${s} ✦`,
+      say: tr(`今日は ${spanLabel(nm.months)} の記念日！`, `Today is our ${spanLabel(nm.months)} anniversary!`) });
+  }
+  if (days > 0 && days % 100 === 0) out.push({ en: true, text: `HAPPY ${days} DAYS ✦`, card: `✦ HAPPY ${days} DAYS ✦`, say: tr(`今日で ${days}日！`, `${days} days today!`) });
+  for (const e of data.entries.filter((x) => x.section === 'anniversary' && x.date)) {
+    const ny = nextYearly(e.date, t);
+    if (ny.date !== t || ny.years <= 0) continue;
+    const s = tr(`「${e.title}」から ${ny.years}年`, `${plural(ny.years, 'year')} since "${e.title}"`);
+    out.push({ en: false, text: `${s} ♡`, card: `♡ ${s} ♡`, say: tr(`今日は${s}！`, `${s} today!`) });
+  }
+  if (out.length > 3) {
+    const rest = out.splice(2);
+    out.push({ en: false, text: rest.map((x) => x.text).join('  '), card: rest.map((x) => x.card).join('  '), say: rest.map((x) => x.say).join(' ') });
+  }
+  return out;
+}
+
+/* ---------- 画像を描く ---------- */
+const W = 1080, H = 1920, FILM = '#FBF9F4';
+const EN = (px) => `400 ${px}px Anton, "M PLUS 1p", sans-serif`;
+const JA = (px) => `800 ${px}px "M PLUS 1p", sans-serif`;
+const rgba = (hex, a) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return `rgba(${r},${g},${b},${a})`; };
+const spacing = (ctx, px) => { if ('letterSpacing' in ctx) ctx.letterSpacing = `${px}px`; };
+const heroPhoto = (k) => data.entries.filter((e) => e.section === 'hero' && e.category === k).sort(byCreated).pop()?.photo;
+
+// 画像を読む。読めなければ null（写真なしで描く）
+async function loadImage(url) {
+  if (!url) return null;
+  try {
+    const res = await fetch(url, { mode: 'cors', credentials: 'omit' });
+    if (!res.ok) throw new Error(String(res.status));
+    return await createImageBitmap(await res.blob());
+  } catch {
+    // createImageBitmap が使えないときなど。よそのサイトの写真で CORS がなければ読めない（描くと画像を書き出せなくなるので、そのときは使わない）
+    return new Promise((ok) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = url; });
+  }
+}
+
+// ポラロイド：白いフチ（下だけ少し広め）に、写真を cover で切りぬいて入れる
+function polaroid(ctx, img, { x, y, w, h: ht, r }) {
+  ctx.save();
+  ctx.translate(x + w / 2, y + ht / 2); ctx.rotate((r * Math.PI) / 180);
+  ctx.shadowColor = rgba(TH.navy, 0.22); ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
+  ctx.fillStyle = FILM; ctx.fillRect(-w / 2, -ht / 2, w, ht);
+  ctx.shadowColor = 'transparent';
+  const iw = w - 36, ih = ht - 51, sw = img.width, sh = img.height, k = Math.max(iw / sw, ih / sh);
+  ctx.drawImage(img, (sw - iw / k) / 2, (sh - ih / k) / 2, iw / k, ih / k, -w / 2 + 18, -ht / 2 + 18, iw, ih);
+  ctx.restore();
+}
+// チューリップ：下の端から生やして、下のほうは消していく（ホームの mask と同じ）
+function flower(ctx, img, x, w) {
+  const ht = Math.round((w * img.height) / img.width);
+  const o = document.createElement('canvas'); o.width = w; o.height = ht;
+  const g = o.getContext('2d');
+  g.drawImage(img, 0, 0, w, ht);
+  g.globalCompositeOperation = 'destination-in';
+  const fade = g.createLinearGradient(0, 0, 0, ht);
+  fade.addColorStop(0, '#000'); fade.addColorStop(0.62, '#000'); fade.addColorStop(0.97, 'rgba(0,0,0,0)');
+  g.fillStyle = fade; g.fillRect(0, 0, w, ht);
+  ctx.drawImage(o, x, H - ht);
+}
+// テープ：1本目・3本目は紙（ストライプ）、2本目は紺。字は流れないので、まんなかで読めるように置く
+function tape(ctx, t, i, { cy, r, hgt }) {
+  const navy = i % 2 === 1;
+  ctx.save();
+  ctx.translate(W / 2, cy); ctx.rotate((r * Math.PI) / 180);
+  ctx.shadowColor = rgba(TH.navy, 0.2); ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+  ctx.fillStyle = navy ? TH.navy : rgba(TH.paper, 0.94);
+  ctx.fillRect(-W, -hgt / 2, W * 2, hgt);
+  ctx.shadowColor = 'transparent';
+  if (!navy) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(-W, -hgt / 2, W * 2, hgt); ctx.clip();
+    ctx.rotate(Math.PI / 4); ctx.fillStyle = rgba(TH.navy, 0.07);
+    for (let s = -W * 2; s < W * 2; s += 36) ctx.fillRect(s, -W * 2, 18, W * 4);
+    ctx.restore();
+  }
+  ctx.fillStyle = navy ? TH.pink : TH.navy;
+  ctx.font = t.en ? EN(Math.round(hgt * 0.54)) : JA(Math.round(hgt * 0.44));
+  spacing(ctx, t.en ? Math.round(hgt * 0.05) : 0);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText([t.card, t.card, t.card].join('    '), 0, hgt * 0.04);
+  ctx.restore();
+}
+// テープの置き場所（写真の台の上から、テープのまんなかまで）・傾き・太さ。本数ごと
+const CARD_TAPES = {
+  1: [{ cy: 567, r: 8, hgt: 78 }],
+  2: [{ cy: 522, r: 8, hgt: 78 }, { cy: 612, r: -7, hgt: 78 }],
+  3: [{ cy: 495, r: 8, hgt: 72 }, { cy: 560, r: -7, hgt: 72 }, { cy: 625, r: 6, hgt: 72 }],
+};
+
+async function render(t) {
+  const days = daysBetween(CONFIG.START_DATE, t);
+  const tapes = todaysTapes(t);
+  // 字（Anton・M PLUS）が読みこまれるのを少しだけ待つ
+  await Promise.race([
+    Promise.all([document.fonts.load(EN(100), '0123456789DAYS'), document.fonts.load(JA(40), '記念日から年')]),
+    new Promise((r) => setTimeout(r, 4000)),
+  ]).catch(() => {});
+  const [a, b, blue, pink] = await Promise.all([
+    ...['a', 'b'].map((k) => store.photoUrl(heroPhoto(k)).then(loadImage).catch(() => null)),
+    loadImage('assets/tulip-blue.webp'), loadImage('assets/tulip-pink.webp')]);
+
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = TH.pink; ctx.fillRect(0, 0, W, H);
+
+  // はじめた日（紺地にピンク）
+  const since = `SINCE ${dots(CONFIG.START_DATE)}`;
+  ctx.font = EN(33); spacing(ctx, 4);
+  const tw = ctx.measureText(since).width + 60;
+  ctx.fillStyle = TH.navy;
+  ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(W / 2 - tw / 2, 120, tw, 85, 9); else ctx.rect(W / 2 - tw / 2, 120, tw, 85); ctx.fill();
+  ctx.fillStyle = TH.pink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(since, W / 2 + 2, 165);
+  spacing(ctx, 0);
+
+  // 日数：ホームと同じく縦に引きのばして、白いずらし影
+  const num = String(days), F = 420;
+  ctx.font = EN(F); ctx.textBaseline = 'alphabetic';
+  const nm = ctx.measureText(num);
+  const asc = nm.actualBoundingBoxAscent || F * 0.72;
+  const fit = Math.min(1, 960 / (nm.width * 0.84));
+  const sx = 0.84 * fit, sy = 1.32 * fit, top = 336;
+  ctx.save(); ctx.translate(W / 2, top); ctx.scale(sx, sy);
+  ctx.fillStyle = TH.paper; ctx.fillText(num, F * 0.06, asc + F * 0.03);
+  ctx.fillStyle = TH.navy; ctx.fillText(num, 0, asc);
+  ctx.restore();
+
+  // DAYS と、その上の DAYS と同じ幅の線
+  const unit = days === 1 ? 'DAY' : 'DAYS', UF = 294;
+  ctx.font = EN(UF);
+  const um = ctx.measureText(unit);
+  const uw = um.width, uasc = um.actualBoundingBoxAscent || UF * 0.72;
+  const barTop = top + asc * sy + 44, barH = 24;
+  ctx.fillStyle = TH.paper; ctx.fillRect(W / 2 - uw / 2 + 15, barTop + 10, uw, barH);
+  ctx.fillStyle = TH.navy; ctx.fillRect(W / 2 - uw / 2, barTop, uw, barH);
+  const unitTop = barTop + barH + 88;
+  ctx.fillText(unit, W / 2, unitTop + uasc);
+
+  // 写真の台：チューリップ → 写真2枚 → テープ
+  const stage = unitTop + uasc + 37;
+  if (blue) flower(ctx, blue, -292, 518);
+  if (pink) flower(ctx, pink, W + 292 - 518, 518);
+  if (a) polaroid(ctx, a, { x: 184, y: stage + 30, w: 443, h: 570, r: -4 });
+  if (b) polaroid(ctx, b, { x: 508, y: stage + 114, w: 410, h: 516, r: 5 });
+  tapes.forEach((x, i) => { const p = CARD_TAPES[tapes.length][i]; tape(ctx, x, i, { ...p, cy: stage + p.cy }); });
+  [a, b, blue, pink].forEach((im) => im?.close?.());
+
+  return new Promise((ok, ng) => c.toBlob((blob) => (blob ? ok(blob) : ng(new Error('toBlob'))), 'image/png'));
+}
+
+/* ---------- SAVE：画像を作って見せる → 保存 ---------- */
+// 共有の画面は、タップしてすぐに呼ばないと iPhone で断られるので、先に画像を作って見せてから SAVE で呼ぶ
+async function saveDays() {
+  const t = today();
+  const days = daysBetween(CONFIG.START_DATE, t);
+  const name = `our-odyssey-${days}days.png`;
+  let file = null, url = '';
+  const img = h('img', { class: 'keep-img', alt: tr(`${days}日の画像`, `${days} days image`) });
+  const box = h('div', { class: 'keep-box busy' }, img);
+  const err = h('p', { class: 'err', role: 'alert' });
+  const share = async () => {
+    if (!file) return;
+    err.textContent = '';
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== 'AbortError') err.textContent = e.message || String(e); }
+      return;
+    }
+    h('a', { href: url, download: name }).click();
+  };
+  const save = h('button', { class: 'btn', type: 'button', disabled: true, onclick: share }, 'SAVE');
+  const dlg = h('dialog', { class: 'modal keep', 'aria-label': tr('画像で保存', 'Save as image') },
+    h('div', { class: 'sheet' },
+      h('div', { class: 'mhead' },
+        h('div', {}, h('div', { class: 'tag' }, 'SAVE'), h('h2', {}, `${days} ${days === 1 ? 'DAY' : 'DAYS'}`),
+          h('p', { class: 'lead' }, tr('写真アプリに保存できます。画像を長押ししても保存できます。', 'Save it to your photos. You can also press and hold the image.'))),
+        h('button', { type: 'button', class: 'x', 'aria-label': 'Close', onclick: () => closeDialog(dlg) }, '×')),
+      h('div', { class: 'mbody' }, box),
+      h('div', { class: 'mfoot' }, err, h('div', { class: 'row' }, save,
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => closeDialog(dlg) }, 'CLOSE')))));
+  dlg.addEventListener('close', () => { if (url) URL.revokeObjectURL(url); });
+  showDialog(dlg);
+  try {
+    const blob = await render(t);
+    file = new File([blob], name, { type: 'image/png' });
+    url = URL.createObjectURL(blob);
+    img.src = url; box.classList.remove('busy'); save.disabled = false;
+  } catch (e) {
+    box.classList.remove('busy'); img.remove();
+    err.textContent = `${tr('画像を作れませんでした', 'Could not make the image')}: ${e.message || e}`;
+  }
+}
+
+export { todaysTapes, saveDays };
