@@ -1,12 +1,12 @@
 // アプリの骨組み：読みこみ、画面の切りかえ（タブ）、相手の更新の取りこみ、オフラインの送信待ち、ログイン、起動。
-import { CONFIG } from './config.js?v=84';
-import { createStore } from './store.js?v=84';
-import { notice } from './ask.js?v=84';
-import { h, reduceMotion } from './dom.js?v=84';
-import { lang, tr } from './i18n.js?v=84';
-import { store, data, setStore, setData } from './state.js?v=84';
-import { selfEdited, commitSeen, sectionNew, moodsNew, dropSeenObserver } from './seen.js?v=84';
-import { leaflet } from './places.js?v=84';
+import { CONFIG } from './config.js?v=85';
+import { createStore } from './store.js?v=85';
+import { notice } from './ask.js?v=85';
+import { h, reduceMotion } from './dom.js?v=85';
+import { lang, tr } from './i18n.js?v=85';
+import { store, data, setStore, setData } from './state.js?v=85';
+import { selfEdited, commitSeen, sectionNew, moodsNew, dropSeenObserver } from './seen.js?v=85';
+import { leaflet } from './places.js?v=85';
 
 const app = document.getElementById('app');
 
