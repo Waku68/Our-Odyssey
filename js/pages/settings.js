@@ -1,15 +1,15 @@
 // SETTINGS：名前、言語、色のテーマ、パスワード、通知、バックアップ、ログアウト。
-import { CONFIG } from '../config.js?v=80';
-import { h } from '../dom.js?v=80';
-import { lang, tr, setLang } from '../i18n.js?v=80';
-import { today } from '../dates.js?v=80';
-import { store, data, me, nameOf, partner } from '../state.js?v=80';
-import { ask, notice } from '../ask.js?v=80';
-import { localKey } from '../store.js?v=80';
-import { morePhotos } from '../photos.js?v=80';
-import * as theme from '../theme.js?v=80';
-import { boardPrefs, setBoardPrefs } from '../cork.js?v=80';
-import { act, refresh, draw, pageNav, pageHead, tellSwLang, start } from '../shell.js?v=80';
+import { CONFIG } from '../config.js?v=81';
+import { h } from '../dom.js?v=81';
+import { lang, tr, setLang } from '../i18n.js?v=81';
+import { today } from '../dates.js?v=81';
+import { store, data, me, nameOf, partner } from '../state.js?v=81';
+import { ask, notice } from '../ask.js?v=81';
+import { localKey } from '../store.js?v=81';
+import { morePhotos } from '../photos.js?v=81';
+import * as theme from '../theme.js?v=81';
+import { boardPrefs, setBoardPrefs } from '../cork.js?v=81';
+import { act, refresh, draw, pageNav, pageHead, tellSwLang, start } from '../shell.js?v=81';
 
 const b64ToBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 async function enablePush() {
@@ -213,12 +213,23 @@ function boardCard() {
   const render = () => {
     const p = boardPrefs();
     const opt = (key, v, label) => h('button', { type: 'button', class: `chip${p[key] === v ? ' on' : ''}`, 'aria-pressed': String(p[key] === v), onclick: () => { setBoardPrefs({ [key]: v }); render(); } }, label);
+    // 横幅：画面の 1〜3 倍（0.25 きざみ）。高さ：1〜8段、いちばん右は「自動」（カードに合わせて下へのびる）
+    const wLabel = (v) => tr(`横幅：画面の ${v} 倍`, `Width: ${v}× the screen`);
+    const hLabel = (v) => (v ? tr(`高さ：${v}段`, `Height: ${v} ${v === 1 ? 'row' : 'rows'}`) : tr('高さ：自動（カードに合わせて下へのびる）', 'Height: auto (grows downward)'));
+    const wl = h('span', {}, wLabel(p.w)), hl = h('span', {}, hLabel(p.rows));
+    const ws = h('input', { type: 'range', id: 'board-w', min: '1', max: '3', step: '0.25', value: String(p.w) });
+    const hs = h('input', { type: 'range', id: 'board-h', min: '1', max: '9', step: '1', value: String(p.rows || 9) });
+    ws.addEventListener('input', () => { wl.textContent = wLabel(+ws.value); });
+    hs.addEventListener('input', () => { hl.textContent = hLabel(+hs.value === 9 ? 0 : +hs.value); });
+    ws.addEventListener('change', () => setBoardPrefs({ w: +ws.value }));
+    hs.addEventListener('change', () => setBoardPrefs({ rows: +hs.value === 9 ? 0 : +hs.value }));
     card.replaceChildren(h('h2', {}, tr('ボード', 'Boards')),
-      h('div', { class: 'flabel' }, tr('形', 'Shape')),
-      h('div', { class: 'chips' }, opt('shape', 'tall', tr('縦長', 'TALL')), opt('shape', 'wide', tr('横長（横にスクロール）', 'WIDE (scrolls sideways)'))),
+      h('label', { class: 'board-slider', for: 'board-w' }, wl, ws),
+      h('label', { class: 'board-slider', for: 'board-h' }, hl, hs),
       h('div', { class: 'flabel' }, tr('見た目', 'Look')),
       h('div', { class: 'chips' }, opt('look', 'cork', tr('コルクと画鋲', 'CORK & PINS')), opt('look', 'white', tr('ホワイトボードと磁石', 'WHITEBOARD & MAGNETS'))),
-      h('p', { class: 'muted' }, tr('LIKES などのボードぜんぶに反映されます（この端末だけ）。動かした並びは、縦長と横長で別々に覚えます。', 'Applies to every board, such as LIKES (this device only). Card arrangements are kept separately for tall and wide.')));
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'link', onclick: () => { setBoardPrefs({ w: 1, rows: 0 }); render(); } }, 'RESET SIZE')),
+      h('p', { class: 'muted' }, tr('LIKES などのボードぜんぶに反映されます（この端末だけ）。画面より広い・高いぶんは、ボードの中を指ですべらせて見ます。ポラロイドの大きさは、ボードでえらんで S / M / L で変えます。', 'Applies to every board, such as LIKES (this device only). Swipe inside a board to see what doesn’t fit. Change a polaroid’s size by tapping it and choosing S / M / L.')));
   };
   render();
   return card;

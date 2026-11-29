@@ -1,17 +1,17 @@
 // MORE：Likes・Gifts・Values・Dislikes・Days をコルクボードで見せる一覧と、それぞれの「VIEW ALL」のページ。
-import { h } from '../dom.js?v=80';
-import { tr } from '../i18n.js?v=80';
-import { md, dots } from '../dates.js?v=80';
-import { data, nameOf } from '../state.js?v=80';
-import { entryNew, newMark, sectionNew } from '../seen.js?v=80';
-import { photoImg } from '../photos.js?v=80';
-import { catLabel, likeCats, isSong } from '../cats.js?v=80';
-import { songBadge } from '../songs.js?v=80';
-import { SECTIONS, fromLabel, catText, likeFilter, setLikeFilter, entryCard, addEntry, openDetail } from '../entries.js?v=80';
-import { draw, pageNav, pageHead } from '../shell.js?v=80';
-import { writeValue } from './values.js?v=80';
-import { annivLines, addAnniv } from './anniv.js?v=80';
-import { movable, hasLayout, resetLayout, boardPrefs } from '../cork.js?v=80';
+import { h } from '../dom.js?v=81';
+import { tr } from '../i18n.js?v=81';
+import { md, dots } from '../dates.js?v=81';
+import { data, nameOf } from '../state.js?v=81';
+import { entryNew, newMark, sectionNew } from '../seen.js?v=81';
+import { photoImg } from '../photos.js?v=81';
+import { catLabel, likeCats, isSong } from '../cats.js?v=81';
+import { songBadge } from '../songs.js?v=81';
+import { SECTIONS, fromLabel, catText, likeFilter, setLikeFilter, entryCard, addEntry, openDetail } from '../entries.js?v=81';
+import { draw, pageNav, pageHead } from '../shell.js?v=81';
+import { writeValue } from './values.js?v=81';
+import { annivLines, addAnniv } from './anniv.js?v=81';
+import { movable, hasLayout, resetLayout, boardPrefs } from '../cork.js?v=81';
 
 function sectionPage(key) {
   const S = SECTIONS[key];
@@ -60,7 +60,7 @@ function seeded(str) {
 // cards: { seed, title, sub, onclick, photo?, big?, cls? }。長押しで動かせる（cork.js）
 function corkBoard(key, cards, onChange) {
   const between = (r, a, b) => a + (b - a) * r();
-  const { shape, look } = boardPrefs();
+  const { w, rows, look } = boardPrefs();
   const grid = h('div', { class: 'cork-grid' });
   const moving = cards.map((c) => {
     const r = seeded(String(c.seed));
@@ -75,9 +75,9 @@ function corkBoard(key, cards, onChange) {
     return { el, seed: String(c.seed), s: Number(s.toFixed(3)) };
   });
   movable(key, grid, moving, onChange);
-  // 横長は、外側が横にスクロールして、中の枠（.cork-frame）ごと動く
-  const surface = h('div', { class: 'cork' }, grid);
-  return h('div', { class: `cork-board look-${look} shape-${shape}` }, shape === 'wide' ? h('div', { class: 'cork-frame' }, surface) : surface);
+  // 外側（.cork-board）が横にスクロールして、中の枠（.cork-frame）ごと動く。大きさは設定 > ボード
+  return h('div', { class: `cork-board look-${look} ${rows ? 'rows-fixed' : 'rows-auto'}`, style: `--bw:${w};--rows:${rows || 1};--cols:${Math.max(3, Math.round(w * 3))}` },
+    h('div', { class: 'cork-frame' }, h('div', { class: 'cork' }, grid)));
 }
 const MORE_SECTIONS = { like: ['like'], gift: ['gift'], values: ['value'], dislike: ['dislike'], anniv: ['anniversary'] };
 function morePreview(key) {

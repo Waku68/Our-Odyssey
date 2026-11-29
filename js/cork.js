@@ -1,8 +1,8 @@
 // コルクボードのポラロイド：タップでえらぶ（S / M / L / DONE の帯が出る）→ えらんだカードはそのまま指で動かせる（重ねてもいい）。
 // 長押しで詳細を開く。大きさは帯の S / M / L で変える（つまんで変えるのはやめた）。
 // 並びと大きさはこの端末だけに残す（相手の画面は変わらない）。動かしていないものは、今までどおりの並び。
-import { h } from './dom.js?v=80';
-import { localKey } from './store.js?v=80';
+import { h } from './dom.js?v=81';
+import { localKey } from './store.js?v=81';
 
 const KEY = localKey('our-odyssey-cork');
 const SIZES = { S: 0.72, M: 1, L: 1.45 };
@@ -15,24 +15,33 @@ function boards() {
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* 入らなくても、この画面の間は動く */ } }
 
-// ボードの形（tall：縦長 / wide：横長）と見た目（cork：コルクと画鋲 / white：ホワイトボードと磁石）。設定画面で、この端末だけ
+// ボードの大きさと見た目。設定画面で、この端末だけ
+//  w：横幅（画面の 1〜3 倍。広いぶんは横にスクロール）　rows：高さ（カードの段の数 1〜8。0 は自動＝カードに合わせて下へのびる）
+//  look：cork（コルクと画鋲）/ white（ホワイトボードと磁石）。前の shape: 'wide'（横長）は、横幅1倍・2段として読む
 const PREF_KEY = localKey('our-odyssey-board');
+const W_MAX = 3, ROWS_MAX = 8;
 function boardPrefs() {
   let v = {};
   try { v = JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch { /* いつもの */ }
-  return { shape: v.shape === 'wide' ? 'wide' : 'tall', look: v.look === 'white' ? 'white' : 'cork' };
+  const w = Number.isFinite(v.w) ? Math.min(W_MAX, Math.max(1, v.w)) : 1;
+  const rows = Number.isInteger(v.rows) ? Math.min(ROWS_MAX, Math.max(0, v.rows)) : v.shape === 'wide' ? 2 : 0;
+  return { w, rows, look: v.look === 'white' ? 'white' : 'cork' };
 }
-function setBoardPrefs(p) { try { localStorage.setItem(PREF_KEY, JSON.stringify({ ...boardPrefs(), ...p })); } catch { /* 今回だけ */ } }
-// 並びは形ごとに別々に覚えておく（縦長で動かした並びは、横長には持ちこまない）
-const layoutKey = (board) => (boardPrefs().shape === 'wide' ? `${board}:wide` : board);
+function setBoardPrefs(p) { const { w, rows, look } = { ...boardPrefs(), ...p }; try { localStorage.setItem(PREF_KEY, JSON.stringify({ w, rows, look })); } catch { /* 今回だけ */ } }
+// 並びは大きさごとに別々に覚えておく（ちがう大きさで動かした並びは持ちこまない）。いつもの大きさと、前の「横長」は前と同じ名前
+const layoutKey = (board) => {
+  const { w, rows } = boardPrefs();
+  return w === 1 && rows === 0 ? board : w === 1 && rows === 2 ? `${board}:wide` : `${board}:${w}x${rows}`;
+};
 const hasLayout = (board) => Object.keys(boards()[layoutKey(board)] || {}).length > 0;
 function resetLayout(board) { delete boards()[layoutKey(board)]; save(); }
 
 /* board：'like' など。grid：.cork-grid。cards：[{ el, seed, s（もとの傾き用の大きさ） }]。
-   置き場所は「ボードの左上から、ボードの見えている幅を1とした x, y」で持つ（画面の幅が変わっても同じ見た目に）。
-   横長のボードは、いちばん外側（.cork-board）が横にスクロールし、枠ごと動く（両端の枠も見える）。下へは伸ばさず、右へ伸ばす */
+   置き場所は「ボードの左上から、横幅1倍のときのボードの中の幅を1とした x, y」で持つ（画面の幅が変わっても同じ見た目に）。
+   いちばん外側（.cork-board）が横にスクロールし、枠つきのボードは中で枠ごと動く（枠はボードの本当の端にだけ出る）。
+   段の数を決めたボードは右へ伸ばし、自動のボードは下へ伸ばす */
 function movable(board, grid, cards, onChange) {
-  const wide = boardPrefs().shape === 'wide';
+  const fixed = boardPrefs().rows > 0;
   board = layoutKey(board);
   const all = boards();
   const lay = all[board] || {};
@@ -42,9 +51,16 @@ function movable(board, grid, cards, onChange) {
   if (pruned) { if (Object.keys(lay).length) all[board] = lay; else delete all[board]; save(); }
   const keep = () => { all[board] = lay; save(); onChange?.(); };
 
-  const scroller = () => (wide ? grid.closest('.cork-board') : null);
-  const W = () => (wide ? scroller()?.clientWidth : grid.clientWidth) || 1;   // 位置の目もり（見えている幅）
-  const BW = () => grid.clientWidth || 1;                                               // ボードの幅（横長なら右の端まで）
+  const scroller = () => grid.closest('.cork-board');
+  // 位置の目もり：横幅1倍のときの grid の幅（＝見えている幅から、外側の余白・枠・ボードの内側の余白をひいたもの）
+  const W = () => {
+    const sc = scroller(), f = grid.closest('.cork-frame');
+    if (!sc || !f) return grid.clientWidth || 1;
+    const cs = getComputedStyle(sc), inner = getComputedStyle(grid.parentElement);
+    return (sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (f.offsetWidth - f.clientWidth)
+      - parseFloat(inner.paddingLeft) - parseFloat(inner.paddingRight)) || 1;
+  };
+  const BW = () => grid.clientWidth || 1;   // ボードの中の幅（右の端まで）
   const kOf = (c) => { const k = lay[c.seed]?.k; return typeof k === 'number' ? k : SIZES[k] || 1; };
   const scale = (c) => c.s * kOf(c);
   const px = (el, name) => parseFloat(el.style.getPropertyValue(name)) || 0;
@@ -59,8 +75,8 @@ function movable(board, grid, cards, onChange) {
   function clamp(c, x, y) {
     const w = c.el.offsetWidth, hh = c.el.offsetHeight, s = scale(c);
     const minX = (w * s - w) / 2, minY = (hh * s - hh) / 2;
-    if (wide) return [Math.max(minX, x), Math.max(minY, Math.min(grid.clientHeight - (hh + hh * s) / 2, y))];
-    const maxX = W() - (w + w * s) / 2;
+    if (fixed) return [Math.max(minX, x), Math.max(minY, Math.min(grid.clientHeight - (hh + hh * s) / 2, y))];
+    const maxX = BW() - (w + w * s) / 2;
     return [Math.max(minX, Math.min(maxX, x)), Math.max(minY, y)];
   }
   function place(c) {
@@ -75,7 +91,7 @@ function movable(board, grid, cards, onChange) {
   }
   // 下へ動かしたぶん、ボードを伸ばす
   function fit() {
-    if (wide) {
+    if (fixed) {
       let need = 0;
       for (const c of cards) {
         const L = lay[c.seed];
@@ -97,7 +113,7 @@ function movable(board, grid, cards, onChange) {
   }
   const relayout = () => { cards.forEach(place); fit(); aimBar(); };
   // 横長のボードを横にスクロールしたら、大きさの帯もついていく（ボードは描いた直後はまだ画面に入っていないので、次の描画で）
-  if (wide) requestAnimationFrame(() => scroller()?.addEventListener('scroll', aimBar, { passive: true }));
+  requestAnimationFrame(() => scroller()?.addEventListener('scroll', aimBar, { passive: true }));
   if ('ResizeObserver' in window) {
     const ro = new ResizeObserver(relayout);
     ro.observe(grid);

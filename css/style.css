@@ -155,13 +155,18 @@ img { max-width: 100%; display: block; }
 .prow small { font-size: 11px; font-weight: 800; opacity: .7; white-space: nowrap; }
 .pthumb { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex: 0 0 40px; }
 /* MORE のコルクボード（Likes・Gifts・Dislikes） */
-.cork-board { position: relative; margin: 2px 0 4px; border: 14px solid transparent; border-image: url(../assets/cork-frame.webp) 64 stretch; border-radius: 3px;
-  background: #3B2414; box-shadow: 0 8px 16px rgb(var(--navy-rgb) / .25), 0 2px 3px rgba(40, 20, 5, .35); }
+/* 外側（.cork-board）は画面の左右の端まで広がって横にスクロールする。枠つきのボード（.cork-frame）は中で枠ごと動くので、枠はボードの本当の端にだけ出る。
+   横幅（--bw：画面の何倍か）と高さ（rows-auto：カードに合わせて下へ / rows-fixed：--rows 段）は 設定 > ボード。カードの幅は横幅1倍のときの 1/3 */
+.cork-board { --fw: 28px; --col: calc((100cqw - var(--fw) - 24px - 16px) / 3); position: relative; margin: 2px -24px 4px; padding: 2px 24px 14px;
+  container-type: inline-size; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+.cork-board::-webkit-scrollbar { display: none; }
+.cork { min-width: calc(var(--bw, 1) * (100cqw - var(--fw))); }
 .cork { position: relative; padding: 20px 12px 18px; background: url(../assets/cork.webp) 0 0 / 300px 300px;
   box-shadow: inset 0 2px 6px rgba(40, 20, 5, .55), inset 0 0 0 1px rgba(40, 20, 5, .35); }
 .cork::after { content: ''; position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(120% 90% at 30% 20%, rgba(255, 240, 215, .16), transparent 55%), radial-gradient(140% 120% at 50% 50%, transparent 60%, rgba(40, 20, 5, .25)); }
-.cork-grid { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; align-items: start; align-content: start; }
+.cork-grid { position: relative; display: grid; grid-template-columns: repeat(var(--cols, 3), var(--col)); gap: 12px 8px; align-items: start; align-content: start; }
+.rows-fixed .cork-grid { grid-template-columns: none; grid-template-rows: repeat(var(--rows), auto); grid-auto-flow: column; grid-auto-columns: var(--col); }
 .pol { --s: 1; --r: 0deg; --x: 0px; --y: 0px; --z: 1; position: relative; z-index: 1; display: block; width: 100%; border: none; margin: 0; text-align: left; color: var(--navy);
   padding: 5px 5px 8px; background-color: #FBF9F4; background-image: linear-gradient(160deg, rgba(255, 255, 255, .6), transparent 40%, rgba(0, 0, 0, .05) 85%);
   transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--s)); transition: transform .2s;
@@ -197,21 +202,16 @@ img { max-width: 100%; display: block; }
   font-family: var(--en); font-size: 15px; letter-spacing: .06em; }
 .cork-bar button.on { background: var(--pink); color: var(--navy); }
 .cork-bar .done { font-size: 13px; }
-/* 横長のボード（設定 > ボード）：外側（.cork-board）は画面の左右の端まで広がって横にスクロールし、中の枠（.cork-frame）は4辺とも閉じて中身といっしょに動く。
-   高さはカード2段ぶん。カードの幅は、見えている幅に3枚弱入るくらい（右に次のカードがのぞく） */
-.shape-wide.cork-board { margin: 2px -24px 4px; padding: 2px 12px 14px; border: none; border-image: none; border-radius: 0; background: none; box-shadow: none;
-  container-type: inline-size; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
-.shape-wide.cork-board::-webkit-scrollbar { display: none; }
 .cork-frame { display: inline-block; vertical-align: top; border: 14px solid transparent; border-image: url(../assets/cork-frame.webp) 64 stretch; border-radius: 3px;
   background: #3B2414; box-shadow: 0 8px 16px rgb(var(--navy-rgb) / .25), 0 2px 3px rgba(40, 20, 5, .35); }
-.shape-wide .cork-grid { grid-template-columns: none; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: calc((100cqw - 40px) / 3); width: max-content; }
 /* ホワイトボードと磁石（設定 > ボード） */
-.look-white.cork-board { border: 12px solid transparent; border-image: url(../assets/wb-frame.webp) 24 stretch; background: #C9CCD2; box-shadow: 0 8px 16px rgb(var(--navy-rgb) / .2), 0 2px 3px rgba(0, 0, 0, .2); }
+.look-white.cork-board { --fw: 24px; }
 .look-white .cork { background: #F7F7F4 url(../assets/wb.webp) 0 0 / 420px 420px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .18); }
 .look-white .cork::after { background: radial-gradient(120% 80% at 25% 10%, rgba(255, 255, 255, .55), transparent 55%), linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, .25) 50%, transparent 60%); }
 .look-white .pol { box-shadow: calc(var(--z) * 1px) calc(var(--z) * 2px) calc(var(--z) * 2.5px) rgba(30, 35, 50, calc(.14 + var(--z) * .06)), 0 0 1px rgba(0, 0, 0, .25); }
-.shape-wide.look-white.cork-board { border: none; background: none; box-shadow: none; }
 .look-white .cork-frame { border: 12px solid transparent; border-image: url(../assets/wb-frame.webp) 24 stretch; background: #C9CCD2; box-shadow: 0 8px 16px rgb(var(--navy-rgb) / .2), 0 2px 3px rgba(0, 0, 0, .2); }
+.board-slider { display: grid; gap: 2px; margin-top: 10px; font-size: 13px; font-weight: 800; }
+.board-slider input { width: 100%; accent-color: var(--navy); min-height: 32px; }
 .pol .tack.magnet { top: -7px; width: 18px; margin-left: -9px; filter: drop-shadow(1px 2px 1.5px rgba(20, 25, 40, .35)); }
 
 /* 地図のタブ */
