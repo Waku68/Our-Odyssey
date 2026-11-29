@@ -1,15 +1,15 @@
 // SETTINGS：名前、言語、色のテーマ、パスワード、通知、バックアップ、ログアウト。
-import { CONFIG } from '../config.js?v=85';
-import { h } from '../dom.js?v=85';
-import { lang, tr, setLang } from '../i18n.js?v=85';
-import { today } from '../dates.js?v=85';
-import { store, data, me, nameOf, partner } from '../state.js?v=85';
-import { ask, notice } from '../ask.js?v=85';
-import { localKey } from '../store.js?v=85';
-import { morePhotos } from '../photos.js?v=85';
-import * as theme from '../theme.js?v=85';
-import { boardLook, setBoardLook } from '../cork.js?v=85';
-import { act, refresh, draw, pageNav, pageHead, tellSwLang, start } from '../shell.js?v=85';
+import { CONFIG } from '../config.js?v=86';
+import { h } from '../dom.js?v=86';
+import { lang, tr, setLang } from '../i18n.js?v=86';
+import { today } from '../dates.js?v=86';
+import { store, data, me, nameOf, partner } from '../state.js?v=86';
+import { ask, notice } from '../ask.js?v=86';
+import { localKey } from '../store.js?v=86';
+import { morePhotos } from '../photos.js?v=86';
+import * as theme from '../theme.js?v=86';
+import { boardLook, setBoardLook } from '../cork.js?v=86';
+import { act, refresh, draw, pageNav, pageHead, tellSwLang, start } from '../shell.js?v=86';
 
 const b64ToBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 async function enablePush() {

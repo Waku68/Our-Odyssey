@@ -150,6 +150,8 @@ img { max-width: 100%; display: block; }
 .acc-inner { overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
 /* 横長のボードを画面の端まで広げられるよう、左右に 24px はみ出せる幅をとる（見た目の位置は変わらない） */
 .acc-inner { margin-inline: -24px; padding-inline: 24px; }
+/* 中身（ボードなど）は閉じているあいだも縮めない。縮むと、開け閉めの1コマごとにボードを組み直して重くなり、高さも測れない */
+.acc-inner > * { flex-shrink: 0; }
 .acc li.open .acc-inner { padding-bottom: 16px; }
 .acc-all { display: inline-flex; align-items: center; text-decoration: none; }
 .prow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 12px; border: none; border-radius: 12px; background: var(--paper); text-align: left; }
