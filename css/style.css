@@ -146,6 +146,8 @@ img { max-width: 100%; display: block; }
 .acc-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s cubic-bezier(.2, .8, .2, 1); }
 .acc li.open .acc-panel { grid-template-rows: 1fr; }
 .acc-inner { overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
+/* 横長のボードを画面の端まで広げられるよう、左右に 24px はみ出せる幅をとる（見た目の位置は変わらない） */
+.acc-inner { margin-inline: -24px; padding-inline: 24px; }
 .acc li.open .acc-inner { padding-bottom: 16px; }
 .acc-all { display: inline-flex; align-items: center; text-decoration: none; }
 .prow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 12px; border: none; border-radius: 12px; background: var(--paper); text-align: left; }
@@ -199,12 +201,16 @@ img { max-width: 100%; display: block; }
 .shape-wide .cork { container-type: inline-size; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; background-attachment: local; scrollbar-width: none; }
 .shape-wide .cork::-webkit-scrollbar { display: none; }
 .shape-wide .cork::after { display: none; }
+/* 横長は、面を画面の左右の端まで広げる（枠は上と下だけ。カードの列は、ほかの中身と同じ 24px の内側から始める） */
+.shape-wide.cork-board { margin-left: -24px; margin-right: -24px; border-left-width: 0; border-right-width: 0; border-radius: 0; }
+.shape-wide .cork { padding-left: 24px; padding-right: 24px; scroll-padding-inline: 24px; }
 .shape-wide .cork-grid { grid-template-columns: none; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: calc((100cqw - 16px) / 3); width: max-content; }
 /* ホワイトボードと磁石（設定 > ボード） */
 .look-white.cork-board { border: 12px solid transparent; border-image: url(../assets/wb-frame.webp) 24 stretch; background: #C9CCD2; box-shadow: 0 8px 16px rgb(var(--navy-rgb) / .2), 0 2px 3px rgba(0, 0, 0, .2); }
 .look-white .cork { background: #F7F7F4 url(../assets/wb.webp) 0 0 / 420px 420px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .18); }
 .look-white .cork::after { background: radial-gradient(120% 80% at 25% 10%, rgba(255, 255, 255, .55), transparent 55%), linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, .25) 50%, transparent 60%); }
 .look-white .pol { box-shadow: calc(var(--z) * 1px) calc(var(--z) * 2px) calc(var(--z) * 2.5px) rgba(30, 35, 50, calc(.14 + var(--z) * .06)), 0 0 1px rgba(0, 0, 0, .25); }
+.shape-wide.look-white.cork-board { border-left-width: 0; border-right-width: 0; }
 .pol .tack.magnet { top: -7px; width: 18px; margin-left: -9px; filter: drop-shadow(1px 2px 1.5px rgba(20, 25, 40, .35)); }
 
 /* 地図のタブ */
