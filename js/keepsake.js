@@ -161,8 +161,8 @@ async function render(t) {
   ctx.font = EN(F); ctx.textBaseline = 'alphabetic';
   const nm = ctx.measureText(num);
   const asc = nm.actualBoundingBoxAscent || F * 0.85;
-  const fit = Math.min(1, 980 / (nm.width * 0.84));
-  const sx = 0.84 * fit, sy = 1.32 * fit, top = 350;
+  const fit = Math.min(1, 980 / (nm.width * 0.96));
+  const sx = 0.96 * fit, sy = 1.32 * fit, top = 350;
   ctx.save(); ctx.translate(W / 2, top); ctx.scale(sx, sy);
   ctx.fillStyle = TH.paper; ctx.fillText(num, F * 0.06, asc + F * 0.03);
   ctx.fillStyle = TH.navy; ctx.fillText(num, 0, asc);
