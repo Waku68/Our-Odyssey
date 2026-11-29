@@ -1,8 +1,10 @@
 // コルクボードのポラロイド：タップでえらぶ（S / M / L / DONE の帯が出る）→ えらんだカードはそのまま指で動かせる（重ねてもいい）。
 // 長押しで詳細を開く。大きさは帯の S / M / L で変える（つまんで変えるのはやめた）。
-// 並びと大きさはこの端末だけに残す（相手の画面は変わらない）。動かしていないものは、今までどおりの並び。
-import { h } from './dom.js?v=83';
-import { localKey } from './store.js?v=83';
+// 並びと大きさはこの端末だけに残す（相手の画面は変わらない）。1枚も動かしていないボードは、今までどおりの並び。
+// 1枚でも動かしたら、ぜんぶのカードの場所を書きとめる。あとで足したカードは空いているところに置き、消したカードのところは空けておく
+// （ほかのカードは動かない。もとの並びにもどすのは TIDY UP）。
+import { h } from './dom.js?v=84';
+import { localKey } from './store.js?v=84';
 
 const KEY = localKey('our-odyssey-cork');
 const SIZES = { S: 0.72, M: 1, L: 1.45 };
@@ -87,7 +89,11 @@ function movable(name, grid, cards, onChange) {
     if (L.x == null) { L.x = (c.el.offsetLeft + px(c.el, '--x')) / W(); L.y = (c.el.offsetTop + px(c.el, '--y')) / W(); }
     return L;
   }
-  const raise = (c) => { pin(c).z = 1 + Math.max(0, ...Object.values(lay).map((v) => v.z || 0)); };
+  // はじめて動かすときは、ほかのカードもいまの場所で書きとめる（あとで足したり消したりしても、ほかのカードが詰めなおされて動かないように）
+  const raise = (c) => {
+    if (!Object.keys(lay).length) cards.forEach(pin);
+    pin(c).z = 1 + Math.max(0, ...Object.values(lay).map((v) => v.z || 0));
+  };
   // ボードからはみ出さないように（大きくするのは真ん中から。下へはボードを伸ばす）
   function clamp(c, x, y) {
     const w = c.el.offsetWidth, hh = c.el.offsetHeight, s = scale(c);
@@ -130,7 +136,42 @@ function movable(name, grid, cards, onChange) {
     grid.style.minWidth = '';
     grid.style.minHeight = need > natural ? `${Math.ceil(need)}px` : '';
   }
-  const relayout = () => { cards.forEach(place); fit(); aimBar(); };
+  // 並べてあるボードに、置き場所のないカード（あとで足したもの・前の版で動かさなかったもの）があれば、空いているところに置く。
+  // もとの場所が空いていればそこ、ふさがっていれば上から（段を決めたボードは左から）さがして、最初に空いているところ
+  function settle() {
+    const loose = cards.filter((c) => lay[c.seed]?.x == null);
+    if (!loose.length || !Object.keys(lay).length || !grid.clientWidth || loose.some((c) => !c.el.offsetWidth)) return;
+    const w0 = W(), GAP = 6;   // まわりに 6px ずつ（となりとは 12px あける）
+    const box = (c, x, y, s) => { const w = c.el.offsetWidth, hh = c.el.offsetHeight; return [x + (w - w * s) / 2 - GAP, y + (hh - hh * s) / 2 - GAP, x + (w + w * s) / 2 + GAP, y + (hh + hh * s) / 2 + GAP]; };
+    const taken = cards.filter((c) => lay[c.seed]?.x != null).map((c) => box(c, lay[c.seed].x * w0, lay[c.seed].y * w0, scale(c)));
+    const free = (b) => taken.every((t) => b[2] <= t[0] || b[0] >= t[2] || b[3] <= t[1] || b[1] >= t[3]);
+    const cs = getComputedStyle(grid), gap = parseFloat(cs.columnGap) || 0;
+    const pitch = Math.max(1, (parseFloat(cs.gridTemplateColumns) || loose[0].el.offsetWidth) + gap);   // 列の幅＋すきま
+    const colX = (i) => i * pitch;
+    for (const c of loose) {
+      const jx = parseFloat(c.orig.x) || 0, jy = parseFloat(c.orig.y) || 0, hh = c.el.offsetHeight;
+      const ok = (x, y) => { [x, y] = clamp(c, x, y); return free(box(c, x, y, c.s)) ? [x, y] : null; };
+      let at = ok(c.el.offsetLeft + jx, c.el.offsetTop + jy);
+      const far = Math.max(0, ...taken.map((t) => (fixed() ? t[2] : t[3])));
+      if (fixed()) {
+        const maxY = Math.max(0, grid.clientHeight - hh);
+        for (let i = 0; !at; i++) {
+          for (let y = 0; !at && y <= maxY; y += 8) at = ok(colX(i) + jx, y + Math.max(0, jy));
+          if (colX(i) > far) at ||= [colX(i) + jx, Math.max(0, jy)];
+        }
+      } else {
+        const cols = Math.max(1, Math.round((grid.clientWidth + gap) / pitch));
+        for (let y = 0; !at; y += 8) {
+          for (let i = 0; !at && i < cols; i++) at = ok(colX(i) + jx, y + Math.max(0, jy));
+          if (y > far) at ||= clamp(c, jx, y);
+        }
+      }
+      lay[c.seed] = { x: at[0] / w0, y: at[1] / w0 };
+      taken.push(box(c, at[0], at[1], c.s));
+    }
+    keep();
+  }
+  const relayout = () => { settle(); cards.forEach(place); fit(); aimBar(); };
   // 大きさを変えたとき：その大きさの並びを読みなおして、並びのないカードはもとの置き方に戻す
   function rekey() {
     unpick();
