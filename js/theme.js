@@ -47,7 +47,9 @@ export const TH = { ...BASE };
 export function apply(t = load(), save = false) {
   const c = colors(t);
   Object.assign(TH, c);
-  const vars = { '--pink': c.pink, '--pink-d': c.pinkD, '--navy': c.navy, '--paper': c.paper, '--accent': c.accent,
+  // --turn：もとのピンクから色相を回した角度（画鋲・磁石の画像を hue-rotate で同じ色合いにする）。--ink-turn：紺も回すときだけ
+  const turn = `${(((t.hue - BASE_HUE) % 360) + 360) % 360}deg`;
+  const vars = { '--pink': c.pink, '--pink-d': c.pinkD, '--navy': c.navy, '--paper': c.paper, '--accent': c.accent, '--turn': turn, '--ink-turn': t.ink ? turn : '0deg',
     '--navy-rgb': hexToRgb(c.navy).join(' '), '--paper-rgb': hexToRgb(c.paper).join(' ') };
   for (const [k, v] of Object.entries(vars)) document.documentElement.style.setProperty(k, v);
   const css = Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(';');

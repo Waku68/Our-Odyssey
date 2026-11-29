@@ -1,17 +1,17 @@
 // MORE：Likes・Gifts・Values・Dislikes・Days をコルクボードで見せる一覧と、それぞれの「VIEW ALL」のページ。
-import { h } from '../dom.js?v=81';
-import { tr } from '../i18n.js?v=81';
-import { md, dots } from '../dates.js?v=81';
-import { data, nameOf } from '../state.js?v=81';
-import { entryNew, newMark, sectionNew } from '../seen.js?v=81';
-import { photoImg } from '../photos.js?v=81';
-import { catLabel, likeCats, isSong } from '../cats.js?v=81';
-import { songBadge } from '../songs.js?v=81';
-import { SECTIONS, fromLabel, catText, likeFilter, setLikeFilter, entryCard, addEntry, openDetail } from '../entries.js?v=81';
-import { draw, pageNav, pageHead } from '../shell.js?v=81';
-import { writeValue } from './values.js?v=81';
-import { annivLines, addAnniv } from './anniv.js?v=81';
-import { movable, hasLayout, resetLayout, boardPrefs } from '../cork.js?v=81';
+import { h } from '../dom.js?v=82';
+import { tr } from '../i18n.js?v=82';
+import { md, dots } from '../dates.js?v=82';
+import { data, nameOf } from '../state.js?v=82';
+import { entryNew, newMark, sectionNew } from '../seen.js?v=82';
+import { photoImg } from '../photos.js?v=82';
+import { catLabel, likeCats, isSong } from '../cats.js?v=82';
+import { songBadge } from '../songs.js?v=82';
+import { SECTIONS, fromLabel, catText, likeFilter, setLikeFilter, entryCard, addEntry, openDetail } from '../entries.js?v=82';
+import { draw, pageNav, pageHead } from '../shell.js?v=82';
+import { writeValue } from './values.js?v=82';
+import { annivLines, addAnniv } from './anniv.js?v=82';
+import { movable, hasLayout, resetLayout, boardPrefs } from '../cork.js?v=82';
 
 function sectionPage(key) {
   const S = SECTIONS[key];
@@ -67,7 +67,8 @@ function corkBoard(key, cards, onChange) {
     const s = between(r, .88, 1.06);
     const style = `--s:${s.toFixed(3)};--r:${between(r, -4, 4).toFixed(2)}deg;--x:${between(r, -3, 4).toFixed(1)}px;--y:${between(r, -3, 10).toFixed(1)}px;--z:${between(r, 1, 3).toFixed(2)}`;
     // コルクには画鋲、ホワイトボードには磁石（色は同じく紺かピンク）
-    const pin = h('img', { class: `tack${look === 'white' ? ' magnet' : ''}`, src: `assets/${look === 'white' ? 'magnet' : 'pin'}-${r() < .5 ? 'pink' : 'navy'}.webp`, alt: '' });
+    const tone = r() < .5 ? 'pink' : 'navy';   // 色は色のテーマに合わせて回す（CSS の --turn / --ink-turn）
+    const pin = h('img', { class: `tack ${tone}${look === 'white' ? ' magnet' : ''}`, src: `assets/${look === 'white' ? 'magnet' : 'pin'}-${tone}.webp`, alt: '' });
     const el = newMark(h('button', { class: ['pol', !c.photo && 'memo', c.cls].filter(Boolean).join(' '), type: 'button', style, onclick: c.onclick },
       pin, c.photo ? h('span', { class: 'pim' }, photoImg(c.photo, ''), c.badge || null) : null, c.big || null, h('b', {}, c.title), h('small', {}, c.sub),
       !c.photo && c.badge ? c.badge : null), c.fresh);
