@@ -1,13 +1,13 @@
 // その日の日数を1枚の画像にして保存する（ホームの SAVE）。
 // 横 1080 で、縦はその端末の画面と同じ比率（iPhone なら 1080×2340 くらい。写真アプリで上下にすきまが出ないように）。並びはホームとだいたい同じで、タブ・SAVE・時計は入れない。記念日の日は、ホームと同じテープも入れる。
 // iPhone では共有の画面の「画像を保存」で写真アプリに入る。共有が使えないブラウザではダウンロードになる。
-import { CONFIG } from './config.js?v=83';
-import { h, reduceMotion } from './dom.js?v=83';
-import { tr } from './i18n.js?v=83';
-import { today, daysBetween, nextMonthly, nextYearly, spanLabel, plural, dots } from './dates.js?v=83';
-import { store, data, byCreated } from './state.js?v=83';
-import { TH } from './theme.js?v=83';
-import { showDialog, closeDialog } from './forms.js?v=83';
+import { CONFIG } from './config.js?v=84';
+import { h, reduceMotion } from './dom.js?v=84';
+import { tr } from './i18n.js?v=84';
+import { today, daysBetween, nextMonthly, nextYearly, spanLabel, plural, dots } from './dates.js?v=84';
+import { store, data, byCreated } from './state.js?v=84';
+import { TH } from './theme.js?v=84';
+import { showDialog, closeDialog } from './forms.js?v=84';
 
 // 3 YEARS 10 MONTHS のような英語の長さ（テープの字。どの言語のときも英字で書く）
 const enSpan = (months) => {
@@ -161,8 +161,8 @@ async function render(t) {
   ctx.font = EN(F); ctx.textBaseline = 'alphabetic';
   const nm = ctx.measureText(num);
   const asc = nm.actualBoundingBoxAscent || F * 0.85;
-  const fit = Math.min(1, 980 / (nm.width * 0.84));
-  const sx = 0.84 * fit, sy = 1.32 * fit, top = 350;
+  const fit = Math.min(1, 980 / (nm.width * 0.96));
+  const sx = 0.96 * fit, sy = 1.32 * fit, top = 350;
   ctx.save(); ctx.translate(W / 2, top); ctx.scale(sx, sy);
   ctx.fillStyle = TH.paper; ctx.fillText(num, F * 0.06, asc + F * 0.03);
   ctx.fillStyle = TH.navy; ctx.fillText(num, 0, asc);
