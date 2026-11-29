@@ -1,17 +1,17 @@
 // MORE：Likes・Gifts・Values・Dislikes・Days をコルクボードで見せる一覧と、それぞれの「VIEW ALL」のページ。
-import { h } from '../dom.js?v=77';
-import { tr } from '../i18n.js?v=77';
-import { md, dots } from '../dates.js?v=77';
-import { data, nameOf } from '../state.js?v=77';
-import { entryNew, newMark, sectionNew } from '../seen.js?v=77';
-import { photoImg } from '../photos.js?v=77';
-import { catLabel, likeCats, isSong } from '../cats.js?v=77';
-import { songBadge } from '../songs.js?v=77';
-import { SECTIONS, fromLabel, catText, likeFilter, setLikeFilter, entryCard, addEntry, openDetail } from '../entries.js?v=77';
-import { draw, pageNav, pageHead } from '../shell.js?v=77';
-import { writeValue } from './values.js?v=77';
-import { annivLines, addAnniv } from './anniv.js?v=77';
-import { movable, hasLayout, resetLayout } from '../cork.js?v=77';
+import { h } from '../dom.js?v=78';
+import { tr } from '../i18n.js?v=78';
+import { md, dots } from '../dates.js?v=78';
+import { data, nameOf } from '../state.js?v=78';
+import { entryNew, newMark, sectionNew } from '../seen.js?v=78';
+import { photoImg } from '../photos.js?v=78';
+import { catLabel, likeCats, isSong } from '../cats.js?v=78';
+import { songBadge } from '../songs.js?v=78';
+import { SECTIONS, fromLabel, catText, likeFilter, setLikeFilter, entryCard, addEntry, openDetail } from '../entries.js?v=78';
+import { draw, pageNav, pageHead } from '../shell.js?v=78';
+import { writeValue } from './values.js?v=78';
+import { annivLines, addAnniv } from './anniv.js?v=78';
+import { movable, hasLayout, resetLayout, boardPrefs } from '../cork.js?v=78';
 
 function sectionPage(key) {
   const S = SECTIONS[key];
@@ -60,12 +60,14 @@ function seeded(str) {
 // cards: { seed, title, sub, onclick, photo?, big?, cls? }。長押しで動かせる（cork.js）
 function corkBoard(key, cards, onChange) {
   const between = (r, a, b) => a + (b - a) * r();
+  const { shape, look } = boardPrefs();
   const grid = h('div', { class: 'cork-grid' });
   const moving = cards.map((c) => {
     const r = seeded(String(c.seed));
     const s = between(r, .88, 1.06);
     const style = `--s:${s.toFixed(3)};--r:${between(r, -4, 4).toFixed(2)}deg;--x:${between(r, -3, 4).toFixed(1)}px;--y:${between(r, -3, 10).toFixed(1)}px;--z:${between(r, 1, 3).toFixed(2)}`;
-    const pin = h('img', { class: 'tack', src: `assets/pin-${r() < .5 ? 'pink' : 'navy'}.webp`, alt: '' });
+    // コルクには画鋲、ホワイトボードには磁石（色は同じく紺かピンク）
+    const pin = h('img', { class: `tack${look === 'white' ? ' magnet' : ''}`, src: `assets/${look === 'white' ? 'magnet' : 'pin'}-${r() < .5 ? 'pink' : 'navy'}.webp`, alt: '' });
     const el = newMark(h('button', { class: ['pol', !c.photo && 'memo', c.cls].filter(Boolean).join(' '), type: 'button', style, onclick: c.onclick },
       pin, c.photo ? h('span', { class: 'pim' }, photoImg(c.photo, ''), c.badge || null) : null, c.big || null, h('b', {}, c.title), h('small', {}, c.sub),
       !c.photo && c.badge ? c.badge : null), c.fresh);
@@ -73,7 +75,7 @@ function corkBoard(key, cards, onChange) {
     return { el, seed: String(c.seed), s: Number(s.toFixed(3)) };
   });
   movable(key, grid, moving, onChange);
-  return h('div', { class: 'cork-board' }, h('div', { class: 'cork' }, grid));
+  return h('div', { class: `cork-board look-${look} shape-${shape}` }, h('div', { class: 'cork' }, grid));
 }
 const MORE_SECTIONS = { like: ['like'], gift: ['gift'], values: ['value'], dislike: ['dislike'], anniv: ['anniversary'] };
 function morePreview(key) {

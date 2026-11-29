@@ -1,14 +1,15 @@
 // SETTINGS：名前、言語、色のテーマ、パスワード、通知、バックアップ、ログアウト。
-import { CONFIG } from '../config.js?v=77';
-import { h } from '../dom.js?v=77';
-import { lang, tr, setLang } from '../i18n.js?v=77';
-import { today } from '../dates.js?v=77';
-import { store, data, me, nameOf, partner } from '../state.js?v=77';
-import { ask, notice } from '../ask.js?v=77';
-import { localKey } from '../store.js?v=77';
-import { morePhotos } from '../photos.js?v=77';
-import * as theme from '../theme.js?v=77';
-import { act, refresh, draw, pageNav, pageHead, tellSwLang, start } from '../shell.js?v=77';
+import { CONFIG } from '../config.js?v=78';
+import { h } from '../dom.js?v=78';
+import { lang, tr, setLang } from '../i18n.js?v=78';
+import { today } from '../dates.js?v=78';
+import { store, data, me, nameOf, partner } from '../state.js?v=78';
+import { ask, notice } from '../ask.js?v=78';
+import { localKey } from '../store.js?v=78';
+import { morePhotos } from '../photos.js?v=78';
+import * as theme from '../theme.js?v=78';
+import { boardPrefs, setBoardPrefs } from '../cork.js?v=78';
+import { act, refresh, draw, pageNav, pageHead, tellSwLang, start } from '../shell.js?v=78';
 
 const b64ToBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 async function enablePush() {
@@ -132,6 +133,7 @@ function settingsPage() {
           h('button', { class: 'btn', onclick: () => act(() => store.saveProfile({ display_name: name.value.trim() })) }, 'SAVE'))),
       langCard(),
       themeCard(),
+      boardCard(),
       store.mode === 'supabase' && passwordCard(),
       h('section', { class: 'card' }, h('h2', {}, tr('記念日の通知', 'Anniversary notifications')),
         h('label', { class: 'check' }, toggle, tr('この端末で通知を受け取る', 'Get notifications on this device')),
@@ -203,7 +205,23 @@ function themeCard() {
     h('label', { class: 'hue-row' }, tr('色相をこまかく', 'Fine-tune hue'), slider),
     h('label', { class: 'check' }, ink, tr('文字の紺色もいっしょに変える', 'Shift the navy text color too')),
     h('div', { class: 'row' }, h('button', { type: 'button', class: 'link', onclick: () => set({ hue: theme.PRESETS[0].hue, ink: false }, true) }, 'RESET')),
-    h('p', { class: 'muted' }, tr('写真や花・コルクボードの色はそのまま。この端末だけに反映されます。', 'Photos, flowers and the cork board keep their colors. Applies to this device only.')));
+    h('p', { class: 'muted' }, tr('写真や花・ボードの色はそのまま。この端末だけに反映されます。', 'Photos, flowers and the boards keep their colors. Applies to this device only.')));
+}
+// ボード（LIKES などのコルクボード）の形と見た目。この端末だけ
+function boardCard() {
+  const card = h('section', { class: 'card' });
+  const render = () => {
+    const p = boardPrefs();
+    const opt = (key, v, label) => h('button', { type: 'button', class: `chip${p[key] === v ? ' on' : ''}`, 'aria-pressed': String(p[key] === v), onclick: () => { setBoardPrefs({ [key]: v }); render(); } }, label);
+    card.replaceChildren(h('h2', {}, tr('ボード', 'Boards')),
+      h('div', { class: 'flabel' }, tr('形', 'Shape')),
+      h('div', { class: 'chips' }, opt('shape', 'tall', tr('縦長', 'TALL')), opt('shape', 'wide', tr('横長（横にスクロール）', 'WIDE (scrolls sideways)'))),
+      h('div', { class: 'flabel' }, tr('見た目', 'Look')),
+      h('div', { class: 'chips' }, opt('look', 'cork', tr('コルクと画鋲', 'CORK & PINS')), opt('look', 'white', tr('ホワイトボードと磁石', 'WHITEBOARD & MAGNETS'))),
+      h('p', { class: 'muted' }, tr('LIKES などのボードぜんぶに反映されます（この端末だけ）。動かした並びは、縦長と横長で別々に覚えます。', 'Applies to every board, such as LIKES (this device only). Card arrangements are kept separately for tall and wide.')));
+  };
+  render();
+  return card;
 }
 function langCard() {
   const opt = (v, label) => h('button', { type: 'button', class: `chip${lang === v ? ' on' : ''}`, 'aria-pressed': String(lang === v), onclick: () => { setLang(v); tellSwLang(); draw(); } }, label);

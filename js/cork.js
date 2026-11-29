@@ -1,8 +1,8 @@
 // コルクボードのポラロイド：タップでえらぶ（S / M / L / DONE の帯が出る）→ えらんだカードはそのまま指で動かせる（重ねてもいい）。
 // 長押しで詳細を開く。大きさは帯の S / M / L で変える（つまんで変えるのはやめた）。
 // 並びと大きさはこの端末だけに残す（相手の画面は変わらない）。動かしていないものは、今までどおりの並び。
-import { h } from './dom.js?v=77';
-import { localKey } from './store.js?v=77';
+import { h } from './dom.js?v=78';
+import { localKey } from './store.js?v=78';
 
 const KEY = localKey('our-odyssey-cork');
 const SIZES = { S: 0.72, M: 1, L: 1.45 };
@@ -15,12 +15,25 @@ function boards() {
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* 入らなくても、この画面の間は動く */ } }
 
-const hasLayout = (board) => Object.keys(boards()[board] || {}).length > 0;
-function resetLayout(board) { delete boards()[board]; save(); }
+// ボードの形（tall：縦長 / wide：横長）と見た目（cork：コルクと画鋲 / white：ホワイトボードと磁石）。設定画面で、この端末だけ
+const PREF_KEY = localKey('our-odyssey-board');
+function boardPrefs() {
+  let v = {};
+  try { v = JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch { /* いつもの */ }
+  return { shape: v.shape === 'wide' ? 'wide' : 'tall', look: v.look === 'white' ? 'white' : 'cork' };
+}
+function setBoardPrefs(p) { try { localStorage.setItem(PREF_KEY, JSON.stringify({ ...boardPrefs(), ...p })); } catch { /* 今回だけ */ } }
+// 並びは形ごとに別々に覚えておく（縦長で動かした並びは、横長には持ちこまない）
+const layoutKey = (board) => (boardPrefs().shape === 'wide' ? `${board}:wide` : board);
+const hasLayout = (board) => Object.keys(boards()[layoutKey(board)] || {}).length > 0;
+function resetLayout(board) { delete boards()[layoutKey(board)]; save(); }
 
 /* board：'like' など。grid：.cork-grid。cards：[{ el, seed, s（もとの傾き用の大きさ） }]。
-   置き場所は「ボードの左上から、ボードの幅を1とした x, y」で持つ（画面の幅が変わっても同じ見た目に） */
+   置き場所は「ボードの左上から、ボードの見えている幅を1とした x, y」で持つ（画面の幅が変わっても同じ見た目に）。
+   横長のボードは、grid の外側（.cork）が横にスクロールする。下へは伸ばさず、右へ伸ばす */
 function movable(board, grid, cards, onChange) {
+  const wide = boardPrefs().shape === 'wide';
+  board = layoutKey(board);
   const all = boards();
   const lay = all[board] || {};
   const seeds = new Set(cards.map((c) => c.seed));
@@ -29,7 +42,8 @@ function movable(board, grid, cards, onChange) {
   if (pruned) { if (Object.keys(lay).length) all[board] = lay; else delete all[board]; save(); }
   const keep = () => { all[board] = lay; save(); onChange?.(); };
 
-  const W = () => grid.clientWidth || 1;
+  const W = () => (wide ? grid.parentElement?.clientWidth : grid.clientWidth) || 1;   // 位置の目もり（見えている幅）
+  const BW = () => grid.clientWidth || 1;                                               // ボードの幅（横長なら右の端まで）
   const kOf = (c) => { const k = lay[c.seed]?.k; return typeof k === 'number' ? k : SIZES[k] || 1; };
   const scale = (c) => c.s * kOf(c);
   const px = (el, name) => parseFloat(el.style.getPropertyValue(name)) || 0;
@@ -43,8 +57,10 @@ function movable(board, grid, cards, onChange) {
   // ボードからはみ出さないように（大きくするのは真ん中から。下へはボードを伸ばす）
   function clamp(c, x, y) {
     const w = c.el.offsetWidth, hh = c.el.offsetHeight, s = scale(c);
-    const minX = (w * s - w) / 2, maxX = W() - (w + w * s) / 2;
-    return [Math.max(minX, Math.min(maxX, x)), Math.max((hh * s - hh) / 2, y)];
+    const minX = (w * s - w) / 2, minY = (hh * s - hh) / 2;
+    if (wide) return [Math.max(minX, x), Math.max(minY, Math.min(grid.clientHeight - (hh + hh * s) / 2, y))];
+    const maxX = W() - (w + w * s) / 2;
+    return [Math.max(minX, Math.min(maxX, x)), Math.max(minY, y)];
   }
   function place(c) {
     const L = lay[c.seed];
@@ -58,6 +74,16 @@ function movable(board, grid, cards, onChange) {
   }
   // 下へ動かしたぶん、ボードを伸ばす
   function fit() {
+    if (wide) {
+      let need = 0;
+      for (const c of cards) {
+        const L = lay[c.seed];
+        if (L?.x != null) need = Math.max(need, L.x * W() + (c.el.offsetWidth + c.el.offsetWidth * scale(c)) / 2 + 12);
+      }
+      const natural = Math.max(0, ...cards.map((c) => c.el.offsetLeft + c.el.offsetWidth));
+      grid.style.minWidth = need > natural ? `${Math.ceil(need)}px` : '';
+      return;
+    }
     let need = 0;
     for (const c of cards) {
       const L = lay[c.seed];
@@ -69,6 +95,8 @@ function movable(board, grid, cards, onChange) {
     grid.style.minHeight = need > natural ? `${Math.ceil(need)}px` : '';
   }
   const relayout = () => { cards.forEach(place); fit(); aimBar(); };
+  // 横長のボードを横にスクロールしたら、大きさの帯もついていく（ボードは描いた直後はまだ画面に入っていないので、次の描画で）
+  if (wide) requestAnimationFrame(() => grid.parentElement?.addEventListener('scroll', aimBar, { passive: true }));
   if ('ResizeObserver' in window) {
     const ro = new ResizeObserver(relayout);
     ro.observe(grid);
@@ -94,7 +122,10 @@ function movable(board, grid, cards, onChange) {
     let top = r.top - g.top - bh - 12;
     if (top < -8) top = r.bottom - g.top + 12;
     bar.style.top = `${top}px`;
-    bar.style.left = `${Math.max(-6, Math.min(W() - bw + 6, r.left - g.left + r.width / 2 - bw / 2))}px`;
+    // 横長のボードは、いま見えている範囲の中に置く（はみ出すと切れて見えない）
+    const sc = wide && grid.parentElement, off = sc ? grid.offsetLeft : 0;
+    const lo = sc ? sc.scrollLeft - off + 2 : -6, hi = sc ? sc.scrollLeft - off + sc.clientWidth - bw - 2 : BW() - bw + 6;
+    bar.style.left = `${Math.max(lo, Math.min(hi, r.left - g.left + r.width / 2 - bw / 2))}px`;
     const k = kOf(picked);
     bar.querySelectorAll('[data-k]').forEach((b) => b.classList.toggle('on', Math.abs(SIZES[b.dataset.k] - k) < 0.02));
   }
@@ -129,12 +160,18 @@ function movable(board, grid, cards, onChange) {
     L.x = x / W(); L.y = y / W();
     place(c); fit(); aimBar();
   }
-  // 画面の上下の端に寄せると、そのまま流れる
+  // 画面の上下の端に寄せると、そのまま流れる（横長のボードは、ボードの左右の端に寄せると横にも流れる）
   function scrollLoop() {
     if (!press?.moving) return;
     const bottom = innerHeight - EDGE - 40;
     const v = press.py < EDGE ? -(EDGE - press.py) / 5 : press.py > bottom ? (press.py - bottom) / 5 : 0;
     if (v) { window.scrollBy(0, v); follow(); }
+    const sc = wide && grid.parentElement;
+    if (sc) {
+      const r = sc.getBoundingClientRect(), E = 48;
+      const hx = press.px < r.left + E ? -(r.left + E - press.px) / 4 : press.px > r.right - E ? (press.px - r.right + E) / 4 : 0;
+      if (hx) { sc.scrollLeft += hx; follow(); }
+    }
     raf = requestAnimationFrame(scrollLoop);
   }
   function startMove() {
@@ -221,4 +258,4 @@ function movable(board, grid, cards, onChange) {
   });
 }
 
-export { movable, hasLayout, resetLayout };
+export { movable, hasLayout, resetLayout, boardPrefs, setBoardPrefs };
