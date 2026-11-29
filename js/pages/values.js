@@ -1,11 +1,11 @@
 // VALUES：同じお題に、ふたりそれぞれの答えを並べる。
-import { h } from '../dom.js?v=87';
-import { tr } from '../i18n.js?v=87';
-import { store, data, me, nameOf, partner, byCreated } from '../state.js?v=87';
-import { openForm, F } from '../forms.js?v=87';
-import { removeEntry } from '../entries.js?v=87';
-import { ask } from '../ask.js?v=87';
-import { act, pageNav, pageHead } from '../shell.js?v=87';
+import { h } from '../dom.js?v=88';
+import { tr } from '../i18n.js?v=88';
+import { store, data, me, nameOf, partner, byCreated } from '../state.js?v=88';
+import { openForm, F } from '../forms.js?v=88';
+import { removeEntry } from '../entries.js?v=88';
+import { ask } from '../ask.js?v=88';
+import { act, pageNav, pageHead } from '../shell.js?v=88';
 
 // お題の例（EXAMPLES からえらべる）。えらんだときの言語のまま保存する
 const EXAMPLES = [

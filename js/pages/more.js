@@ -1,17 +1,17 @@
 // MORE：Likes・Gifts・Values・Dislikes・Days をコルクボードで見せる一覧と、それぞれの「VIEW ALL」のページ。
-import { h } from '../dom.js?v=87';
-import { tr } from '../i18n.js?v=87';
-import { md, dots } from '../dates.js?v=87';
-import { data, nameOf } from '../state.js?v=87';
-import { entryNew, newMark, sectionNew } from '../seen.js?v=87';
-import { photoImg } from '../photos.js?v=87';
-import { catLabel, likeCats, isSong } from '../cats.js?v=87';
-import { songBadge } from '../songs.js?v=87';
-import { SECTIONS, fromLabel, catText, likeFilter, setLikeFilter, entryCard, addEntry, openDetail } from '../entries.js?v=87';
-import { draw, pageNav, pageHead } from '../shell.js?v=87';
-import { writeValue } from './values.js?v=87';
-import { annivLines, addAnniv } from './anniv.js?v=87';
-import { movable, hasLayout, resetLayout, boardLook, boardSize, setBoardSize, boardCols, W_MAX, ROWS_MAX } from '../cork.js?v=87';
+import { h } from '../dom.js?v=88';
+import { tr } from '../i18n.js?v=88';
+import { md, dots } from '../dates.js?v=88';
+import { data, nameOf } from '../state.js?v=88';
+import { entryNew, newMark, sectionNew } from '../seen.js?v=88';
+import { photoImg } from '../photos.js?v=88';
+import { catLabel, likeCats, isSong } from '../cats.js?v=88';
+import { songBadge } from '../songs.js?v=88';
+import { SECTIONS, fromLabel, catText, likeFilter, setLikeFilter, entryCard, addEntry, openDetail } from '../entries.js?v=88';
+import { draw, pageNav, pageHead } from '../shell.js?v=88';
+import { writeValue } from './values.js?v=88';
+import { annivLines, addAnniv } from './anniv.js?v=88';
+import { movable, hasLayout, resetLayout, boardLook, boardSize, setBoardSize, boardCols, W_MAX, ROWS_MAX } from '../cork.js?v=88';
 
 function sectionPage(key) {
   const S = SECTIONS[key];
@@ -168,8 +168,6 @@ function morePreview(key) {
       : [catText(e), e.section === 'gift' ? fromLabel(e) : nameOf(e.author)].filter(Boolean).join('・'),
   })), () => addEntry(key));
 }
-// MORE の開け閉めの速さ（1 秒あたり何 px ぶん開くか）
-const ACC_SPEED = 1400;
 function morePage() {
   return h('div', {}, pageNav(), pageHead('More'),
     h('ul', { class: 'acc' }, MORE.map((m) => {
@@ -183,14 +181,10 @@ function morePage() {
       const li = h('li', { class: open ? 'open' : '' });
       const head = h('button', { class: 'acc-head', type: 'button', 'aria-expanded': String(open), onclick: () => {
         const now = !li.classList.contains('open');
-        // 開け閉めはいつも同じ速さで（中身が高いほど時間をかける。短くても 0.2 秒、長くても 1 秒）
-        const panel = li.querySelector('.acc-panel'), inner = li.querySelector('.acc-inner');
-        const dur = Math.min(1, Math.max(0.2, (inner?.scrollHeight || 0) / ACC_SPEED));
-        if (panel) panel.style.transitionDuration = `${dur}s`;
         li.classList.toggle('open', now); head.setAttribute('aria-expanded', String(now));
         // 開け閉めのあいだだけ、ボードを別の層にする（CSS の .moving）。動きが終わるころに外す
         li.classList.add('moving'); clearTimeout(li.movingTimer);
-        li.movingTimer = setTimeout(() => li.classList.remove('moving'), dur * 1000 + 80);
+        li.movingTimer = setTimeout(() => li.classList.remove('moving'), 450);
         if (now) moreOpen.add(m.key); else moreOpen.delete(m.key);
       } }, h('span', { class: 'en' }, m.en), h('span', { class: 'jp' }, `${sub}・${p.n}`, MORE_SECTIONS[m.key] && sectionNew(MORE_SECTIONS[m.key]) ? h('span', { class: 'newchip' }, 'NEW') : null), gearIcon());
       li.append(head, h('div', { class: 'acc-panel' }, h('div', { class: 'acc-inner' },
