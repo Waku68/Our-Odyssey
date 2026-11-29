@@ -1,7 +1,7 @@
 // 地図（Leaflet）と、場所さがし・場所の写真さがし。
-import { h } from './dom.js?v=86';
-import { lang, tr } from './i18n.js?v=86';
-import { TH } from './theme.js?v=86';
+import { h } from './dom.js?v=87';
+import { lang, tr } from './i18n.js?v=87';
+import { TH } from './theme.js?v=87';
 
 let leafletP;
 function leaflet() {
@@ -16,13 +16,15 @@ function leaflet() {
 const TILE = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 // 地図を引きすぎないようにする：世界地図の高さが地図の枠の高さより小さくなる手前（世界がほぼ見えるくらい）で止め、
-// 上下は地図の端（北極・南極の手前）より外へ動かせないようにする（外の灰色が見えないように）
+// 上下は地図の端（北極・南極の手前）より外へ動かせないようにする（外の灰色が見えないように）。
+// 左右は世界をつなげて、どこまでも回していける（地図の絵は Leaflet がくり返して出す。ピンは wrapPins でくり返す）
 const MIN_ZOOM = 1;
+const WRAP_LNG = 360 * 100;
 // 地図の感度：ピンチやホイールで細かく反応させ（整数の段にはまらないように）、指を離したあとも少し長めにすべらせる。
 // bounceAtZoomLimits: false で、ピンチ中に一番小さい倍率より先へ縮んで（外の灰色が見えて）からもどる動きをなくす
 const MAP_FEEL = { zoomSnap: 0.25, zoomDelta: 0.75, wheelPxPerZoomLevel: 40, wheelDebounceTime: 20, inertiaDeceleration: 2000, maxBoundsViscosity: 1, bounceAtZoomLimits: false };
 function limitMap(L, map, el) {
-  map.setMaxBounds(L.latLngBounds([-85, -540], [85, 540]));
+  map.setMaxBounds(L.latLngBounds([-85, -WRAP_LNG], [85, WRAP_LNG]));
   map.options.maxBoundsViscosity = 1;
   const fit = () => {
     const h = el.clientHeight || 0;
@@ -30,6 +32,26 @@ function limitMap(L, map, el) {
   };
   fit();
   return fit;
+}
+// 左右につなげた地図で、同じ場所のピンを 360° ずつずらして、いま見えている範囲（と少し外）に入るぶんだけ出す。
+// make(item, lng) は lng の位置に置くレイヤーを返す。地図の中心と倍率を決めてから呼ぶ
+function wrapPins(map, items, make) {
+  const shown = new Map();
+  const sync = () => {
+    const b = map.getBounds();
+    const west = b.getWest() - 180, east = b.getEast() + 180;
+    const want = new Set();
+    items.forEach((it, i) => {
+      for (let k = Math.ceil((west - it.lng) / 360); it.lng + k * 360 <= east; k++) {
+        const key = `${i}:${k}`;
+        want.add(key);
+        if (!shown.has(key)) shown.set(key, make(it, it.lng + k * 360).addTo(map));
+      }
+    });
+    for (const [key, m] of shown) if (!want.has(key)) { m.remove(); shown.delete(key); }
+  };
+  map.on('move zoomend resize', sync);
+  sync();
 }
 const pin = (L, lat, lng, fill = TH.navy) =>
   L.circleMarker([lat, lng], { radius: 9, color: TH.navy, weight: 2, fillColor: fill, fillOpacity: 1 });
@@ -108,10 +130,11 @@ function geoField(v, onSet = () => {}) {
   const status = h('span', { class: 'muted' }, v.lat != null ? picked() : '');
   const hits = h('div', { class: 'geo-hits', hidden: true });
   let map, marker, L, seq = 0;
-  const put = (lat, lng, wiki) => {
+  // shownLng は地図の上でピンを置く経度（左右につなげた地図で、となりの世界をタップしたとき）。保存するのは -180〜180 にもどした値
+  const put = (lat, lng, wiki, shownLng = lng) => {
     v.lat = lat; v.lng = lng; status.textContent = picked();
     if (marker) marker.remove();
-    marker = pin(L, lat, lng).addTo(map);
+    marker = pin(L, lat, shownLng).addTo(map);
     onSet({ lat, lng, wiki });
   };
   const q = h('input', { type: 'text', placeholder: tr('場所の名前でさがす（例：富士急ハイランド）', 'Search by place name'), enterkeyhint: 'search' });
@@ -147,7 +170,7 @@ function geoField(v, onSet = () => {}) {
     const refit = limitMap(L, map, mapEl);
     L.tileLayer(TILE, { attribution: ATTR, maxZoom: 19 }).addTo(map);
     if (v.lat != null) marker = pin(L, v.lat, v.lng).addTo(map);
-    map.on('click', (ev) => put(ev.latlng.lat, ev.latlng.lng));
+    map.on('click', (ev) => { const w = ev.latlng.wrap(); put(w.lat, w.lng, undefined, ev.latlng.lng); });
     setTimeout(() => { map.invalidateSize(); refit(); }, 60);
     // まだ場所がなければ、書いてある名前でそのままさがす
     if (v.lat == null && (v.title || '').trim()) { q.value = v.title.trim(); search(); }
@@ -160,4 +183,4 @@ function geoField(v, onSet = () => {}) {
     box);
 }
 
-export { leaflet, TILE, ATTR, MAP_FEEL, limitMap, placePhoto, namePhotos, smallThumb, geoField };
+export { leaflet, TILE, ATTR, MAP_FEEL, limitMap, wrapPins, placePhoto, namePhotos, smallThumb, geoField };

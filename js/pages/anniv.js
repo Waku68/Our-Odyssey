@@ -1,12 +1,12 @@
 // DAYS：記念日。付き合った日と、足した記念日のカウント。
-import { CONFIG } from '../config.js?v=86';
-import { h } from '../dom.js?v=86';
-import { tr } from '../i18n.js?v=86';
-import { today, daysBetween, nextMonthly, nextYearly, spanLabel, plural, dots, md } from '../dates.js?v=86';
-import { store, data } from '../state.js?v=86';
-import { openForm, F } from '../forms.js?v=86';
-import { canEdit, removeEntry } from '../entries.js?v=86';
-import { pageNav, pageHead } from '../shell.js?v=86';
+import { CONFIG } from '../config.js?v=87';
+import { h } from '../dom.js?v=87';
+import { tr } from '../i18n.js?v=87';
+import { today, daysBetween, nextMonthly, nextYearly, spanLabel, plural, dots, md } from '../dates.js?v=87';
+import { store, data } from '../state.js?v=87';
+import { openForm, F } from '../forms.js?v=87';
+import { canEdit, removeEntry } from '../entries.js?v=87';
+import { pageNav, pageHead } from '../shell.js?v=87';
 
 // つぎに来る記念日を、近い順に並べる（MORE のコルクボード用）
 function annivLines() {
