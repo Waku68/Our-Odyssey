@@ -1,17 +1,17 @@
 // MORE：Likes・Gifts・Values・Dislikes・Days をコルクボードで見せる一覧と、それぞれの「VIEW ALL」のページ。
-import { h } from '../dom.js?v=76';
-import { tr } from '../i18n.js?v=76';
-import { md, dots } from '../dates.js?v=76';
-import { data, nameOf } from '../state.js?v=76';
-import { entryNew, newMark, sectionNew } from '../seen.js?v=76';
-import { photoImg } from '../photos.js?v=76';
-import { catLabel, likeCats, isSong } from '../cats.js?v=76';
-import { songBadge } from '../songs.js?v=76';
-import { SECTIONS, fromLabel, catText, likeFilter, setLikeFilter, entryCard, addEntry, openDetail } from '../entries.js?v=76';
-import { draw, pageNav, pageHead } from '../shell.js?v=76';
-import { writeValue } from './values.js?v=76';
-import { annivLines, addAnniv } from './anniv.js?v=76';
-import { movable, hasLayout, resetLayout } from '../cork.js?v=76';
+import { h } from '../dom.js?v=77';
+import { tr } from '../i18n.js?v=77';
+import { md, dots } from '../dates.js?v=77';
+import { data, nameOf } from '../state.js?v=77';
+import { entryNew, newMark, sectionNew } from '../seen.js?v=77';
+import { photoImg } from '../photos.js?v=77';
+import { catLabel, likeCats, isSong } from '../cats.js?v=77';
+import { songBadge } from '../songs.js?v=77';
+import { SECTIONS, fromLabel, catText, likeFilter, setLikeFilter, entryCard, addEntry, openDetail } from '../entries.js?v=77';
+import { draw, pageNav, pageHead } from '../shell.js?v=77';
+import { writeValue } from './values.js?v=77';
+import { annivLines, addAnniv } from './anniv.js?v=77';
+import { movable, hasLayout, resetLayout } from '../cork.js?v=77';
 
 function sectionPage(key) {
   const S = SECTIONS[key];

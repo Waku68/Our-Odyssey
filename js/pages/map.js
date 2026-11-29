@@ -1,14 +1,14 @@
 // PLACES：過ごした場所と行きたいところの地図と一覧。
-import { h } from '../dom.js?v=76';
-import { tr } from '../i18n.js?v=76';
-import { dots } from '../dates.js?v=76';
-import { store, data } from '../state.js?v=76';
-import { newMark, entryNew } from '../seen.js?v=76';
-import { photoImg, allPhotos } from '../photos.js?v=76';
-import { leaflet, TILE, ATTR, MAP_FEEL, limitMap } from '../places.js?v=76';
-import { inlineForm } from '../forms.js?v=76';
-import { SECTIONS, fromLabel, newEntryRow, openDetail } from '../entries.js?v=76';
-import { draw, pageNav, pageHead } from '../shell.js?v=76';
+import { h } from '../dom.js?v=77';
+import { tr } from '../i18n.js?v=77';
+import { dots } from '../dates.js?v=77';
+import { store, data } from '../state.js?v=77';
+import { newMark, entryNew } from '../seen.js?v=77';
+import { photoImg, allPhotos } from '../photos.js?v=77';
+import { leaflet, TILE, ATTR, MAP_FEEL, limitMap } from '../places.js?v=77';
+import { inlineForm } from '../forms.js?v=77';
+import { SECTIONS, fromLabel, newEntryRow, openDetail } from '../entries.js?v=77';
+import { draw, pageNav, pageHead } from '../shell.js?v=77';
 
 let mapFilter = 'all';
 let mapView = null;

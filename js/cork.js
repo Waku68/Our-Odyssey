@@ -1,8 +1,8 @@
 // コルクボードのポラロイド：タップでえらぶ（S / M / L / DONE の帯が出る）→ えらんだカードはそのまま指で動かせる（重ねてもいい）。
-// 長押しで詳細を開く。えらんだカードは2本指でつまんでも大きさが変わる（PC はトラックパッドのピンチ）。
+// 長押しで詳細を開く。大きさは帯の S / M / L で変える（つまんで変えるのはやめた）。
 // 並びと大きさはこの端末だけに残す（相手の画面は変わらない）。動かしていないものは、今までどおりの並び。
-import { h } from './dom.js?v=76';
-import { localKey } from './store.js?v=76';
+import { h } from './dom.js?v=77';
+import { localKey } from './store.js?v=77';
 
 const KEY = localKey('our-odyssey-cork');
 const SIZES = { S: 0.72, M: 1, L: 1.45 };
@@ -103,7 +103,6 @@ function movable(board, grid, cards, onChange) {
     bar = null; picked = null;
     document.removeEventListener('pointerdown', outside, true);
   }
-  // 2本目の指（つまむとき）は、外に置いても閉じない
   function outside(ev) { if (ev.isPrimary && bar && !bar.contains(ev.target) && !picked?.el.contains(ev.target)) unpick(); }
   function pick(c) {
     if (picked === c) return;
@@ -177,7 +176,7 @@ function movable(board, grid, cards, onChange) {
     }
     if (!moving) return;
     swallow = c.el;
-    if (pinch?.c !== c) c.el.classList.remove('lifted');
+    c.el.classList.remove('lifted');
     fit(); keep(); aimBar();
   }
   for (const c of cards) {
@@ -197,7 +196,7 @@ function movable(board, grid, cards, onChange) {
       press.px = ev.clientX; press.py = ev.clientY;
       if (press.moving) follow();
       else if (Math.hypot(ev.clientX - press.sx, ev.clientY - press.sy) > SLOP) {
-        if (picked === c && !pinch) startMove(); else release();
+        if (picked === c) startMove(); else release();
       }
     });
     // 中の文字などがつかんでいた指をカードがつかみ直したときの通知は、終わりではない
@@ -205,28 +204,6 @@ function movable(board, grid, cards, onChange) {
     // えらんだカードの上では、ページをスクロールさせない
     el.addEventListener('touchmove', (ev) => { if (picked === c || press?.moving) ev.preventDefault(); }, { passive: false });
     el.addEventListener('contextmenu', (ev) => ev.preventDefault());
-    el.addEventListener('touchstart', (ev) => {
-      if (picked !== c) return;
-      if (!touchCard) {
-        touchCard = c;
-        addEventListener('touchstart', pinchStart, { passive: false });
-        addEventListener('touchmove', pinchMove, { passive: false });
-        addEventListener('touchend', pinchEnd);
-        addEventListener('touchcancel', pinchEnd);
-        addEventListener('gesturestart', noZoom, { passive: false });
-      }
-      pinchStart(ev);
-    }, { passive: false });
-    // PC：えらんだカードの上でトラックパッドのピンチ（ctrl ＋ ホイールとして届く）
-    let wheelTimer = 0;
-    el.addEventListener('wheel', (ev) => {
-      if (!ev.ctrlKey || picked !== c) return;
-      ev.preventDefault();
-      if (!wheelTimer) { raise(c); place(c); }
-      resize(c, kOf(c) * Math.exp(-ev.deltaY / 100));
-      clearTimeout(wheelTimer);
-      wheelTimer = setTimeout(() => { wheelTimer = 0; keep(); }, 300);
-    }, { passive: false });
   }
   // タップ：詳細は開かずに、えらぶ。キーボード（Enter）と長押しのクリックは、今までどおり詳細を開く
   grid.addEventListener('click', (ev) => {
@@ -242,44 +219,6 @@ function movable(board, grid, cards, onChange) {
     const el = ev.target.closest('.pol');
     if (el && !isInner(ev.target, el)) { unpick(); el.click(); }
   });
-
-  /* ---------- えらんだカードを2本指でつまんで大きさを変える ----------
-     2本目の指はカードの外に置いてもいい。つまんでいる間は、ページの拡大やスクロールを止める */
-  let pinch = null, touchCard = null;
-  const gap = (ts) => Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY) || 1;
-  function pinchStart(ev) {
-    if (!touchCard || ev.touches.length < 2 || pinch) return;
-    if (ev.cancelable) ev.preventDefault();
-    const c = touchCard;
-    if (press && !press.moving) release(); // 長押しの途中なら、そちらはやめる
-    raise(c);
-    pinch = { c, d0: gap(ev.touches), k0: kOf(c) };
-    c.el.classList.add('lifted');
-    place(c);
-  }
-  function pinchMove(ev) {
-    if (!pinch) return;
-    if (ev.cancelable) ev.preventDefault();
-    if (ev.touches.length >= 2) resize(pinch.c, pinch.k0 * gap(ev.touches) / pinch.d0);
-  }
-  function pinchEnd(ev) {
-    if (pinch && ev.touches.length < 2) {
-      const { c } = pinch;
-      pinch = null;
-      swallow = c.el;
-      if (press?.c !== c) c.el.classList.remove('lifted');
-      keep();
-    }
-    if (!ev.touches.length) {
-      touchCard = null;
-      removeEventListener('touchstart', pinchStart);
-      removeEventListener('touchmove', pinchMove);
-      removeEventListener('touchend', pinchEnd);
-      removeEventListener('touchcancel', pinchEnd);
-      removeEventListener('gesturestart', noZoom);
-    }
-  }
-  function noZoom(ev) { if (touchCard) ev.preventDefault(); } // iPhone の Safari の拡大
 }
 
 export { movable, hasLayout, resetLayout };
