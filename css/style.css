@@ -166,7 +166,13 @@ img { max-width: 100%; display: block; }
 .cork::after { content: ''; position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(120% 90% at 30% 20%, rgba(255, 240, 215, .16), transparent 55%), radial-gradient(140% 120% at 50% 50%, transparent 60%, rgba(40, 20, 5, .25)); }
 .cork-grid { position: relative; display: grid; grid-template-columns: repeat(var(--cols, 3), var(--col)); gap: 12px 8px; align-items: start; align-content: start; }
-.rows-fixed .cork-grid { grid-template-columns: none; grid-template-rows: repeat(var(--rows), auto); grid-auto-flow: column; grid-auto-columns: var(--col); }
+/* 段を決めたボード：カードは左上から横に並べ、決めた段の数ぶんの高さを、カードが少なくてもとっておく（1段はカード1枚ぶんくらい） */
+.rows-fixed .cork-grid { grid-template-rows: repeat(var(--rows), minmax(calc(var(--col) * 1.3), auto)); }
+/* SIZE：ボードごとの大きさ（ボタンの下に開く） */
+.board-size { margin-top: 4px; padding: 12px 14px 10px; background: var(--paper); border: var(--line); border-radius: 12px; display: grid; gap: 2px; }
+.board-size .bs-title { font-size: 13px; font-weight: 800; }
+.board-size .bs-row { justify-content: flex-end; margin-top: 6px; }
+.btn.ghost.on { background: var(--navy); color: var(--pink); }
 .pol { --s: 1; --r: 0deg; --x: 0px; --y: 0px; --z: 1; position: relative; z-index: 1; display: block; width: 100%; border: none; margin: 0; text-align: left; color: var(--navy);
   padding: 5px 5px 8px; background-color: #FBF9F4; background-image: linear-gradient(160deg, rgba(255, 255, 255, .6), transparent 40%, rgba(0, 0, 0, .05) 85%);
   transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--s)); transition: transform .2s;

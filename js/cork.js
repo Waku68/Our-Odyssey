@@ -1,8 +1,8 @@
 // コルクボードのポラロイド：タップでえらぶ（S / M / L / DONE の帯が出る）→ えらんだカードはそのまま指で動かせる（重ねてもいい）。
 // 長押しで詳細を開く。大きさは帯の S / M / L で変える（つまんで変えるのはやめた）。
 // 並びと大きさはこの端末だけに残す（相手の画面は変わらない）。動かしていないものは、今までどおりの並び。
-import { h } from './dom.js?v=82';
-import { localKey } from './store.js?v=82';
+import { h } from './dom.js?v=83';
+import { localKey } from './store.js?v=83';
 
 const KEY = localKey('our-odyssey-cork');
 const SIZES = { S: 0.72, M: 1, L: 1.45 };
@@ -15,22 +15,32 @@ function boards() {
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* 入らなくても、この画面の間は動く */ } }
 
-// ボードの大きさと見た目。設定画面で、この端末だけ
-//  w：横幅（画面の 1〜3 倍。広いぶんは横にスクロール）　rows：高さ（カードの段の数 1〜8。0 は自動＝カードに合わせて下へのびる）
-//  look：cork（コルクと画鋲）/ white（ホワイトボードと磁石）。前の shape: 'wide'（横長）は、横幅1倍・2段として読む
+// ボードの見た目（設定画面・ぜんぶ共通）と大きさ（ボードごと・MORE の SIZE）。この端末だけ
+//  look：cork（コルクと画鋲）/ white（ホワイトボードと磁石）
+//  sizes[ボード]：{ w：横幅（画面の 1〜3 倍）, rows：高さ（段の数 1〜8。0 は自動＝カードに合わせて下へのびる）}
+//  前の、ボードぜんぶ共通の大きさ（w / rows、もっと前の shape: 'wide'＝1倍・2段）は、自分の大きさをまだ決めていないボードに使う
 const PREF_KEY = localKey('our-odyssey-board');
 const W_MAX = 3, ROWS_MAX = 8;
-function boardPrefs() {
-  let v = {};
-  try { v = JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch { /* いつもの */ }
-  const w = Number.isFinite(v.w) ? Math.min(W_MAX, Math.max(1, v.w)) : 1;
-  const rows = Number.isInteger(v.rows) ? Math.min(ROWS_MAX, Math.max(0, v.rows)) : v.shape === 'wide' ? 2 : 0;
-  return { w, rows, look: v.look === 'white' ? 'white' : 'cork' };
+function prefs() {
+  try { return JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch { return {}; }
 }
-function setBoardPrefs(p) { const { w, rows, look } = { ...boardPrefs(), ...p }; try { localStorage.setItem(PREF_KEY, JSON.stringify({ w, rows, look })); } catch { /* 今回だけ */ } }
+function savePrefs(v) { try { localStorage.setItem(PREF_KEY, JSON.stringify(v)); } catch { /* 今回だけ */ } }
+const cleanSize = (v = {}) => ({
+  w: Number.isFinite(v.w) ? Math.min(W_MAX, Math.max(1, v.w)) : 1,
+  rows: Number.isInteger(v.rows) ? Math.min(ROWS_MAX, Math.max(0, v.rows)) : v.shape === 'wide' ? 2 : 0,
+});
+const boardLook = () => (prefs().look === 'white' ? 'white' : 'cork');
+function setBoardLook(look) { savePrefs({ ...prefs(), look }); }
+function boardSize(board) { const p = prefs(); return cleanSize(p.sizes?.[board] || p); }
+function setBoardSize(board, size) { const p = prefs(); savePrefs({ ...p, sizes: { ...p.sizes, [board]: cleanSize({ ...boardSize(board), ...size }) } }); }
+// 列の数：横幅1倍で3列。段を決めていて入りきらないときだけ、列をふやして右へのばす
+function boardCols(board, n) {
+  const { w, rows } = boardSize(board);
+  return Math.max(3, Math.round(w * 3), rows ? Math.ceil(n / rows) : 0);
+}
 // 並びは大きさごとに別々に覚えておく（ちがう大きさで動かした並びは持ちこまない）。いつもの大きさと、前の「横長」は前と同じ名前
 const layoutKey = (board) => {
-  const { w, rows } = boardPrefs();
+  const { w, rows } = boardSize(board);
   return w === 1 && rows === 0 ? board : w === 1 && rows === 2 ? `${board}:wide` : `${board}:${w}x${rows}`;
 };
 const hasLayout = (board) => Object.keys(boards()[layoutKey(board)] || {}).length > 0;
@@ -39,17 +49,24 @@ function resetLayout(board) { delete boards()[layoutKey(board)]; save(); }
 /* board：'like' など。grid：.cork-grid。cards：[{ el, seed, s（もとの傾き用の大きさ） }]。
    置き場所は「ボードの左上から、横幅1倍のときのボードの中の幅を1とした x, y」で持つ（画面の幅が変わっても同じ見た目に）。
    いちばん外側（.cork-board）が横にスクロールし、枠つきのボードは中で枠ごと動く（枠はボードの本当の端にだけ出る）。
-   段の数を決めたボードは右へ伸ばし、自動のボードは下へ伸ばす */
-function movable(board, grid, cards, onChange) {
-  const fixed = boardPrefs().rows > 0;
-  board = layoutKey(board);
+   段の数を決めたボードは右へ伸ばし、自動のボードは下へ伸ばす。
+   SIZE で大きさを変えたら rekey() を呼ぶ（その大きさで覚えている並びに入れかえる） */
+function movable(name, grid, cards, onChange) {
+  const fixed = () => boardSize(name).rows > 0;
   const all = boards();
-  const lay = all[board] || {};
   const seeds = new Set(cards.map((c) => c.seed));
-  let pruned = false;
-  for (const k of Object.keys(lay)) if (!seeds.has(k)) { delete lay[k]; pruned = true; }
-  if (pruned) { if (Object.keys(lay).length) all[board] = lay; else delete all[board]; save(); }
+  let board, lay;
+  function load() {
+    board = layoutKey(name);
+    lay = all[board] || {};
+    let pruned = false;
+    for (const k of Object.keys(lay)) if (!seeds.has(k)) { delete lay[k]; pruned = true; }
+    if (pruned) { if (Object.keys(lay).length) all[board] = lay; else delete all[board]; save(); }
+  }
+  load();
   const keep = () => { all[board] = lay; save(); onChange?.(); };
+  // 動かす前の、もとの置き方（並びのない大きさに切りかえたときに戻す）
+  for (const c of cards) c.orig = { x: c.el.style.getPropertyValue('--x'), y: c.el.style.getPropertyValue('--y'), s: c.el.style.getPropertyValue('--s') };
 
   const scroller = () => grid.closest('.cork-board');
   // 位置の目もり：横幅1倍のときの grid の幅（＝見えている幅から、外側の余白・枠・ボードの内側の余白をひいたもの）
@@ -75,7 +92,7 @@ function movable(board, grid, cards, onChange) {
   function clamp(c, x, y) {
     const w = c.el.offsetWidth, hh = c.el.offsetHeight, s = scale(c);
     const minX = (w * s - w) / 2, minY = (hh * s - hh) / 2;
-    if (fixed) return [Math.max(minX, x), Math.max(minY, Math.min(grid.clientHeight - (hh + hh * s) / 2, y))];
+    if (fixed()) return [Math.max(minX, x), Math.max(minY, Math.min(grid.clientHeight - (hh + hh * s) / 2, y))];
     const maxX = BW() - (w + w * s) / 2;
     return [Math.max(minX, Math.min(maxX, x)), Math.max(minY, y)];
   }
@@ -91,7 +108,8 @@ function movable(board, grid, cards, onChange) {
   }
   // 下へ動かしたぶん、ボードを伸ばす
   function fit() {
-    if (fixed) {
+    if (fixed()) {
+      grid.style.minHeight = '';
       let need = 0;
       for (const c of cards) {
         const L = lay[c.seed];
@@ -109,9 +127,20 @@ function movable(board, grid, cards, onChange) {
       need = Math.max(need, L.y * W() + (hh + hh * scale(c)) / 2 + 6);
     }
     const natural = Math.max(0, ...cards.map((c) => c.el.offsetTop + c.el.offsetHeight));
+    grid.style.minWidth = '';
     grid.style.minHeight = need > natural ? `${Math.ceil(need)}px` : '';
   }
   const relayout = () => { cards.forEach(place); fit(); aimBar(); };
+  // 大きさを変えたとき：その大きさの並びを読みなおして、並びのないカードはもとの置き方に戻す
+  function rekey() {
+    unpick();
+    load();
+    for (const c of cards) {
+      if (lay[c.seed]) continue;
+      c.el.style.setProperty('--x', c.orig.x); c.el.style.setProperty('--y', c.orig.y); c.el.style.setProperty('--s', c.orig.s); c.el.style.zIndex = '';
+    }
+    relayout();
+  }
   // 横長のボードを横にスクロールしたら、大きさの帯もついていく（ボードは描いた直後はまだ画面に入っていないので、次の描画で）
   requestAnimationFrame(() => scroller()?.addEventListener('scroll', aimBar, { passive: true }));
   if ('ResizeObserver' in window) {
@@ -276,6 +305,7 @@ function movable(board, grid, cards, onChange) {
     const el = ev.target.closest('.pol');
     if (el && !isInner(ev.target, el)) { unpick(); el.click(); }
   });
+  return { rekey };
 }
 
-export { movable, hasLayout, resetLayout, boardPrefs, setBoardPrefs };
+export { movable, hasLayout, resetLayout, boardLook, setBoardLook, boardSize, setBoardSize, boardCols, W_MAX, ROWS_MAX };

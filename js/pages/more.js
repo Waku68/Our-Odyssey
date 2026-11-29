@@ -1,17 +1,17 @@
 // MORE：Likes・Gifts・Values・Dislikes・Days をコルクボードで見せる一覧と、それぞれの「VIEW ALL」のページ。
-import { h } from '../dom.js?v=82';
-import { tr } from '../i18n.js?v=82';
-import { md, dots } from '../dates.js?v=82';
-import { data, nameOf } from '../state.js?v=82';
-import { entryNew, newMark, sectionNew } from '../seen.js?v=82';
-import { photoImg } from '../photos.js?v=82';
-import { catLabel, likeCats, isSong } from '../cats.js?v=82';
-import { songBadge } from '../songs.js?v=82';
-import { SECTIONS, fromLabel, catText, likeFilter, setLikeFilter, entryCard, addEntry, openDetail } from '../entries.js?v=82';
-import { draw, pageNav, pageHead } from '../shell.js?v=82';
-import { writeValue } from './values.js?v=82';
-import { annivLines, addAnniv } from './anniv.js?v=82';
-import { movable, hasLayout, resetLayout, boardPrefs } from '../cork.js?v=82';
+import { h } from '../dom.js?v=83';
+import { tr } from '../i18n.js?v=83';
+import { md, dots } from '../dates.js?v=83';
+import { data, nameOf } from '../state.js?v=83';
+import { entryNew, newMark, sectionNew } from '../seen.js?v=83';
+import { photoImg } from '../photos.js?v=83';
+import { catLabel, likeCats, isSong } from '../cats.js?v=83';
+import { songBadge } from '../songs.js?v=83';
+import { SECTIONS, fromLabel, catText, likeFilter, setLikeFilter, entryCard, addEntry, openDetail } from '../entries.js?v=83';
+import { draw, pageNav, pageHead } from '../shell.js?v=83';
+import { writeValue } from './values.js?v=83';
+import { annivLines, addAnniv } from './anniv.js?v=83';
+import { movable, hasLayout, resetLayout, boardLook, boardSize, setBoardSize, boardCols, W_MAX, ROWS_MAX } from '../cork.js?v=83';
 
 function sectionPage(key) {
   const S = SECTIONS[key];
@@ -57,10 +57,20 @@ function seeded(str) {
   for (let i = 0; i < str.length; i++) { x ^= str.charCodeAt(i); x = Math.imul(x, 16777619); }
   return () => { x = Math.imul(x ^ (x >>> 15), 2246822507); x = Math.imul(x ^ (x >>> 13), 3266489909); x ^= x >>> 16; return (x >>> 0) / 4294967296; };
 }
-// cards: { seed, title, sub, onclick, photo?, big?, cls? }。長押しで動かせる（cork.js）
+// ボードの大きさ（列の数・段）を、クラスと CSS の値として当てる。大きさを変えるときも、作り直さずにこれだけ入れかえる
+// （作り直すと、横スクロールの位置がもどり、写真も読みなおしてちらつく）
+function sizeBoard(board, key, n) {
+  const { rows } = boardSize(key), cols = boardCols(key, n);
+  board.classList.toggle('rows-fixed', rows > 0);
+  board.classList.toggle('rows-auto', !rows);
+  board.style.setProperty('--bw', String(cols / 3));
+  board.style.setProperty('--rows', String(rows || 1));
+  board.style.setProperty('--cols', String(cols));
+}
+// cards: { seed, title, sub, onclick, photo?, big?, cls? }。長押しで動かせる（cork.js）。{ el, mv } を返す
 function corkBoard(key, cards, onChange) {
   const between = (r, a, b) => a + (b - a) * r();
-  const { w, rows, look } = boardPrefs();
+  const look = boardLook();
   const grid = h('div', { class: 'cork-grid' });
   const moving = cards.map((c) => {
     const r = seeded(String(c.seed));
@@ -75,17 +85,67 @@ function corkBoard(key, cards, onChange) {
     grid.append(el);
     return { el, seed: String(c.seed), s: Number(s.toFixed(3)) };
   });
-  movable(key, grid, moving, onChange);
-  // 外側（.cork-board）が横にスクロールして、中の枠（.cork-frame）ごと動く。大きさは設定 > ボード
-  return h('div', { class: `cork-board look-${look} ${rows ? 'rows-fixed' : 'rows-auto'}`, style: `--bw:${w};--rows:${rows || 1};--cols:${Math.max(3, Math.round(w * 3))}` },
-    h('div', { class: 'cork-frame' }, h('div', { class: 'cork' }, grid)));
+  const mv = movable(key, grid, moving, onChange);
+  // 外側（.cork-board）が横にスクロールして、中の枠（.cork-frame）ごと動く。大きさはボードごとの SIZE
+  const el = h('div', { class: `cork-board look-${look}` }, h('div', { class: 'cork-frame' }, h('div', { class: 'cork' }, grid)));
+  sizeBoard(el, key, cards.length);
+  return { el, mv };
+}
+
+/* ---------- SIZE：ボードごとの大きさ（横幅と高さのスライダー） ---------- */
+const sizeOpen = new Set();   // SIZE を開いているボード（相手の更新などで描きなおしても、開いたまま）
+// 画面の中で anchor の位置を動かさないまま fn を行う（ボードが高く・低くなっても、指の下のスライダーやボタンが逃げない）
+function keepPlace(anchor, fn) {
+  const root = document.documentElement, y0 = anchor.getBoundingClientRect().top;
+  root.style.overflowAnchor = 'none';   // ブラウザの自動の位置あわせと二重にならないように
+  fn();
+  const dy = anchor.getBoundingClientRect().top - y0;
+  if (dy) window.scrollBy(0, dy);
+  root.style.overflowAnchor = '';
+}
+function sizeControls(key, b, n, tidy) {
+  const wLabel = (v) => tr(`横幅：画面の ${v} 倍`, `Width: ${v}× the screen`);
+  const hLabel = (v) => (v ? tr(`高さ：${v}段`, `Height: ${v} ${v === 1 ? 'row' : 'rows'}`) : tr('高さ：自動（カードに合わせて下へのびる）', 'Height: auto (grows downward)'));
+  const AUTO = ROWS_MAX + 1;   // 高さのスライダーのいちばん右は「自動」
+  const cur = boardSize(key);
+  const wl = h('span', {}, wLabel(cur.w)), hl = h('span', {}, hLabel(cur.rows));
+  const ws = h('input', { type: 'range', id: `size-w-${key}`, min: '1', max: String(W_MAX), step: '0.25', value: String(cur.w) });
+  const hs = h('input', { type: 'range', id: `size-h-${key}`, min: '1', max: String(AUTO), step: '1', value: String(cur.rows || AUTO) });
+  const apply = (anchor, size) => keepPlace(anchor, () => {
+    setBoardSize(key, size);
+    const z = boardSize(key);
+    wl.textContent = wLabel(z.w); hl.textContent = hLabel(z.rows);
+    sizeBoard(b.el, key, n);
+    b.mv.rekey();
+    tidy.hidden = !hasLayout(key);
+  });
+  ws.addEventListener('input', () => apply(ws, { w: +ws.value }));
+  hs.addEventListener('input', () => apply(hs, { rows: +hs.value >= AUTO ? 0 : +hs.value }));
+  const open = sizeOpen.has(key);
+  const panel = h('div', { class: 'board-size', hidden: !open },
+    h('div', { class: 'bs-title' }, tr('このボードの大きさ', 'Size of this board')),
+    h('label', { class: 'board-slider', for: ws.id }, wl, ws),
+    h('label', { class: 'board-slider', for: hs.id }, hl, hs));
+  // SIZE / DONE はパネルを出し入れするだけ（ページは作り直さない）
+  const toggle = (on) => {
+    if (on) sizeOpen.add(key); else sizeOpen.delete(key);
+    panel.hidden = !on; size.classList.toggle('on', on); size.setAttribute('aria-expanded', String(on));
+  };
+  const reset = h('button', { type: 'button', class: 'btn ghost small', onclick: () => { ws.value = '1'; hs.value = String(AUTO); apply(reset, { w: 1, rows: 0 }); } }, 'RESET');
+  panel.append(h('div', { class: 'row bs-row' }, reset, h('button', { type: 'button', class: 'btn small', onclick: () => toggle(false) }, 'DONE')));
+  const size = h('button', { type: 'button', class: `btn ghost small${open ? ' on' : ''}`, 'aria-expanded': String(open), onclick: () => toggle(!sizeOpen.has(key)) }, 'SIZE');
+  return { size, panel };
 }
 const MORE_SECTIONS = { like: ['like'], gift: ['gift'], values: ['value'], dislike: ['dislike'], anniv: ['anniversary'] };
 function morePreview(key) {
   const go = (k) => { location.hash = `#/more/${k}`; };
   // TIDY UP：動かした並びをやめて、もとの並びにもどす（動かしてあるときだけ出す）
   const tidy = h('button', { class: 'btn ghost small', type: 'button', hidden: !hasLayout(key), onclick: () => { resetLayout(key); draw(); } }, 'TIDY UP');
-  const board = (n, cards, add) => ({ n, items: cards.length ? [corkBoard(key, cards, () => { tidy.hidden = !hasLayout(key); })] : [], add, tidy });
+  const board = (n, cards, add) => {
+    if (!cards.length) return { n, items: [], add, tidy, size: null, panel: null };
+    const b = corkBoard(key, cards, () => { tidy.hidden = !hasLayout(key); });
+    return { n, items: [b.el], add, tidy, ...sizeControls(key, b, cards.length, tidy) };
+  };
   if (key === 'values') {
     const all = data.entries.filter((e) => e.section === 'value');
     const topics = [...new Set(all.map((e) => e.title))];
@@ -128,7 +188,8 @@ function morePage() {
         p.items.length ? p.items : h('p', { class: 'muted' }, tr('まだ何もありません。', 'Nothing here yet.')),
         h('div', { class: 'row' },
           h('button', { class: 'btn small', type: 'button', onclick: p.add }, '+ ADD'),
-          h('a', { class: 'btn ghost small acc-all', href: `#/more/${m.key}` }, `VIEW ALL (${p.n})`), p.tidy))));
+          h('a', { class: 'btn ghost small acc-all', href: `#/more/${m.key}` }, `VIEW ALL (${p.n})`), p.tidy, p.size),
+        p.panel)));
       return li;
     })));
 }

@@ -1,9 +1,9 @@
 /* ---------- 曲：タップで聴く ----------
    Likes の「曲」は、曲名で Apple Music（iTunes）をさがして、30秒の試聴を流す。全曲を聴くときは各アプリで開く */
-import { h, svgIcon } from './dom.js?v=82';
-import { tr } from './i18n.js?v=82';
-import { notice } from './ask.js?v=82';
-import { store } from './state.js?v=82';
+import { h, svgIcon } from './dom.js?v=83';
+import { tr } from './i18n.js?v=83';
+import { notice } from './ask.js?v=83';
+import { store } from './state.js?v=83';
 
 // iTunes の検索は JSONP で呼ぶ（ブラウザの CORS に左右されない）
 function jsonp(url) {
