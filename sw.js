@@ -32,7 +32,10 @@ async function fromSite(req) {
   try {
     return await withTimeout(net, 4000);
   } catch {
-    const hit = (await cache.match(req)) || (await cache.match(req, { ignoreSearch: true }))
+    // ?v= のついた JS / CSS は、同じ番号のものだけを出す。番号ちがいの古いものを出すと、新しいファイルと混ざって
+    // 同じモジュールが2回読みこまれ、state.js が2つに分かれて壊れる（store が空のほうを読んで止まる）。そのときはネットを待つ
+    const u = new URL(req.url), versioned = u.searchParams.has('v') && /\.(js|css)$/.test(u.pathname);
+    const hit = (await cache.match(req)) || (!versioned && await cache.match(req, { ignoreSearch: true }))
       || (req.mode === 'navigate' ? await cache.match(SCOPE) : undefined);
     return hit || net;
   }
