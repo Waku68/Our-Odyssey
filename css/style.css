@@ -145,6 +145,8 @@ img { max-width: 100%; display: block; }
 .acc li.open .acc-head:active .gear svg { transform: scale(.9) rotate(180deg); }
 .acc-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s cubic-bezier(.2, .8, .2, 1); }
 .acc li.open .acc-panel { grid-template-rows: 1fr; }
+/* 開け閉めのあいだだけ、ボードを別の層にして、1コマごとに描き直さないようにする（終わったら戻す。ずっと層にするとメモリを食う） */
+.acc li.moving .cork-board { will-change: transform; }
 .acc-inner { overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
 /* 横長のボードを画面の端まで広げられるよう、左右に 24px はみ出せる幅をとる（見た目の位置は変わらない） */
 .acc-inner { margin-inline: -24px; padding-inline: 24px; }
@@ -195,7 +197,7 @@ img { max-width: 100%; display: block; }
 .pol.days .big i { font-style: normal; font-size: 9px; letter-spacing: .1em; margin-left: 2px; }
 .pol.days b { margin-top: 4px; font-size: 10px; line-height: 1.3; }
 .pol.days small { white-space: nowrap; }
-.pol .tack { --t: var(--turn, 0deg); position: absolute; top: -9px; left: 50%; width: 17px; height: auto; margin-left: -7px; z-index: 2; pointer-events: none; filter: hue-rotate(var(--t)) drop-shadow(3px 4px 2.5px rgba(30, 12, 2, .5)); }
+.pol .tack { --t: var(--turn, 0deg); position: absolute; top: -9px; left: 50%; width: 17px; height: auto; margin-left: -7px; z-index: 2; pointer-events: none; filter: drop-shadow(3px 4px 2.5px rgba(30, 12, 2, .5)); }
 /* 画鋲・磁石の色は色のテーマに合わせる（ピンクはいつも、紺は「文字の紺色もいっしょに変える」のときだけ） */
 .pol .tack.navy { --t: var(--ink-turn, 0deg); }
 /* タップでえらぶ → 動かす・S / M / L で大きさ、長押しで詳細（cork.js） */
@@ -220,7 +222,10 @@ img { max-width: 100%; display: block; }
 .look-white .cork-frame { border: 12px solid transparent; border-image: url(../assets/wb-frame.webp) 24 stretch; background: #C9CCD2; box-shadow: 0 8px 16px rgb(var(--navy-rgb) / .2), 0 2px 3px rgba(0, 0, 0, .2); }
 .board-slider { display: grid; gap: 2px; margin-top: 10px; font-size: 13px; font-weight: 800; }
 .board-slider input { width: 100%; accent-color: var(--navy); min-height: 32px; }
-.pol .tack.magnet { top: -7px; width: 18px; margin-left: -9px; filter: hue-rotate(var(--t)) drop-shadow(1px 2px 1.5px rgba(20, 25, 40, .35)); }
+.pol .tack.magnet { top: -7px; width: 18px; margin-left: -9px; filter: drop-shadow(1px 2px 1.5px rgba(20, 25, 40, .35)); }
+/* 色のテーマを変えているときだけ、画鋲・磁石の色を回す（いつもの色では効果をかけない） */
+.turned .pol .tack { filter: hue-rotate(var(--t)) drop-shadow(3px 4px 2.5px rgba(30, 12, 2, .5)); }
+.turned .pol .tack.magnet { filter: hue-rotate(var(--t)) drop-shadow(1px 2px 1.5px rgba(20, 25, 40, .35)); }
 
 /* 地図のタブ */
 .map.big-map { height: auto; aspect-ratio: 1 / 1; border-radius: 16px; overflow: hidden; margin-top: 12px; }

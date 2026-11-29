@@ -51,6 +51,8 @@ export function apply(t = load(), save = false) {
   const turn = `${(((t.hue - BASE_HUE) % 360) + 360) % 360}deg`;
   const vars = { '--pink': c.pink, '--pink-d': c.pinkD, '--navy': c.navy, '--paper': c.paper, '--accent': c.accent, '--turn': turn, '--ink-turn': t.ink ? turn : '0deg',
     '--navy-rgb': hexToRgb(c.navy).join(' '), '--paper-rgb': hexToRgb(c.paper).join(' ') };
+  // いつもの色のときは、画鋲・磁石の色を回す効果（hue-rotate）をかけない（ボードを描くのが少し軽くなる）
+  document.documentElement.classList.toggle('turned', turn !== '0deg');
   for (const [k, v] of Object.entries(vars)) document.documentElement.style.setProperty(k, v);
   const css = Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(';');
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', c.pink);
