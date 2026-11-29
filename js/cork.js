@@ -1,8 +1,8 @@
 // コルクボードのポラロイド：タップでえらぶ（S / M / L / DONE の帯が出る）→ えらんだカードはそのまま指で動かせる（重ねてもいい）。
 // 長押しで詳細を開く。大きさは帯の S / M / L で変える（つまんで変えるのはやめた）。
 // 並びと大きさはこの端末だけに残す（相手の画面は変わらない）。動かしていないものは、今までどおりの並び。
-import { h } from './dom.js?v=79';
-import { localKey } from './store.js?v=79';
+import { h } from './dom.js?v=80';
+import { localKey } from './store.js?v=80';
 
 const KEY = localKey('our-odyssey-cork');
 const SIZES = { S: 0.72, M: 1, L: 1.45 };
@@ -30,7 +30,7 @@ function resetLayout(board) { delete boards()[layoutKey(board)]; save(); }
 
 /* board：'like' など。grid：.cork-grid。cards：[{ el, seed, s（もとの傾き用の大きさ） }]。
    置き場所は「ボードの左上から、ボードの見えている幅を1とした x, y」で持つ（画面の幅が変わっても同じ見た目に）。
-   横長のボードは、grid の外側（.cork）が横にスクロールする。下へは伸ばさず、右へ伸ばす */
+   横長のボードは、いちばん外側（.cork-board）が横にスクロールし、枠ごと動く（両端の枠も見える）。下へは伸ばさず、右へ伸ばす */
 function movable(board, grid, cards, onChange) {
   const wide = boardPrefs().shape === 'wide';
   board = layoutKey(board);
@@ -42,7 +42,8 @@ function movable(board, grid, cards, onChange) {
   if (pruned) { if (Object.keys(lay).length) all[board] = lay; else delete all[board]; save(); }
   const keep = () => { all[board] = lay; save(); onChange?.(); };
 
-  const W = () => (wide ? grid.parentElement?.clientWidth : grid.clientWidth) || 1;   // 位置の目もり（見えている幅）
+  const scroller = () => (wide ? grid.closest('.cork-board') : null);
+  const W = () => (wide ? scroller()?.clientWidth : grid.clientWidth) || 1;   // 位置の目もり（見えている幅）
   const BW = () => grid.clientWidth || 1;                                               // ボードの幅（横長なら右の端まで）
   const kOf = (c) => { const k = lay[c.seed]?.k; return typeof k === 'number' ? k : SIZES[k] || 1; };
   const scale = (c) => c.s * kOf(c);
@@ -96,7 +97,7 @@ function movable(board, grid, cards, onChange) {
   }
   const relayout = () => { cards.forEach(place); fit(); aimBar(); };
   // 横長のボードを横にスクロールしたら、大きさの帯もついていく（ボードは描いた直後はまだ画面に入っていないので、次の描画で）
-  if (wide) requestAnimationFrame(() => grid.parentElement?.addEventListener('scroll', aimBar, { passive: true }));
+  if (wide) requestAnimationFrame(() => scroller()?.addEventListener('scroll', aimBar, { passive: true }));
   if ('ResizeObserver' in window) {
     const ro = new ResizeObserver(relayout);
     ro.observe(grid);
@@ -123,13 +124,17 @@ function movable(board, grid, cards, onChange) {
     if (top < -8) top = r.bottom - g.top + 12;
     bar.style.top = `${top}px`;
     // 横長のボードは、いま見えている範囲の中に置く（はみ出すと切れて見えない）
-    const sc = wide && grid.parentElement, off = sc ? grid.offsetLeft : 0;
-    const lo = sc ? sc.scrollLeft - off + 2 : -6, hi = sc ? sc.scrollLeft - off + sc.clientWidth - bw - 2 : BW() - bw + 6;
+    const sr = scroller()?.getBoundingClientRect();
+    const lo = sr ? sr.left - g.left + 2 : -6, hi = sr ? sr.right - g.left - bw - 2 : BW() - bw + 6;
     bar.style.left = `${Math.max(lo, Math.min(hi, r.left - g.left + r.width / 2 - bw / 2))}px`;
     const k = kOf(picked);
     bar.querySelectorAll('[data-k]').forEach((b) => b.classList.toggle('on', Math.abs(SIZES[b.dataset.k] - k) < 0.02));
   }
+  // えらんだカードの上だけ、指を動かしてもページ（ボード）をスクロールさせない。
+  // ほかのカードにはこのしかけを付けない（付けると、ブラウザがスクロールを始める前に毎回 JS を待つので、すべりが遅れる）
+  const noScroll = (ev) => { if (ev.cancelable) ev.preventDefault(); };
   function unpick() {
+    picked?.el.removeEventListener('touchmove', noScroll);
     bar?.remove(); picked?.el.classList.remove('picked');
     bar = null; picked = null;
     document.removeEventListener('pointerdown', outside, true);
@@ -143,6 +148,7 @@ function movable(board, grid, cards, onChange) {
       Object.keys(SIZES).map((k) => h('button', { type: 'button', 'data-k': k, onclick: () => { raise(c); resize(c, SIZES[k]); keep(); } }, k)),
       h('button', { type: 'button', class: 'done', onclick: unpick }, 'DONE'));
     c.el.classList.add('picked');
+    c.el.addEventListener('touchmove', noScroll, { passive: false });
     grid.append(bar);
     aimBar();
     document.addEventListener('pointerdown', outside, true);
@@ -166,7 +172,7 @@ function movable(board, grid, cards, onChange) {
     const bottom = innerHeight - EDGE - 40;
     const v = press.py < EDGE ? -(EDGE - press.py) / 5 : press.py > bottom ? (press.py - bottom) / 5 : 0;
     if (v) { window.scrollBy(0, v); follow(); }
-    const sc = wide && grid.parentElement;
+    const sc = scroller();
     if (sc) {
       const r = sc.getBoundingClientRect(), E = 48;
       const hx = press.px < r.left + E ? -(r.left + E - press.px) / 4 : press.px > r.right - E ? (press.px - r.right + E) / 4 : 0;
@@ -238,8 +244,6 @@ function movable(board, grid, cards, onChange) {
     });
     // 中の文字などがつかんでいた指をカードがつかみ直したときの通知は、終わりではない
     el.addEventListener('lostpointercapture', (ev) => { if (ev.target === el && press?.moving && press.c === c) release(ev); });
-    // えらんだカードの上では、ページをスクロールさせない
-    el.addEventListener('touchmove', (ev) => { if (picked === c || press?.moving) ev.preventDefault(); }, { passive: false });
     el.addEventListener('contextmenu', (ev) => ev.preventDefault());
   }
   // タップ：詳細は開かずに、えらぶ。キーボード（Enter）と長押しのクリックは、今までどおり詳細を開く

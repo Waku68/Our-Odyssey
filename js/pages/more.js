@@ -1,17 +1,17 @@
 // MORE：Likes・Gifts・Values・Dislikes・Days をコルクボードで見せる一覧と、それぞれの「VIEW ALL」のページ。
-import { h } from '../dom.js?v=79';
-import { tr } from '../i18n.js?v=79';
-import { md, dots } from '../dates.js?v=79';
-import { data, nameOf } from '../state.js?v=79';
-import { entryNew, newMark, sectionNew } from '../seen.js?v=79';
-import { photoImg } from '../photos.js?v=79';
-import { catLabel, likeCats, isSong } from '../cats.js?v=79';
-import { songBadge } from '../songs.js?v=79';
-import { SECTIONS, fromLabel, catText, likeFilter, setLikeFilter, entryCard, addEntry, openDetail } from '../entries.js?v=79';
-import { draw, pageNav, pageHead } from '../shell.js?v=79';
-import { writeValue } from './values.js?v=79';
-import { annivLines, addAnniv } from './anniv.js?v=79';
-import { movable, hasLayout, resetLayout, boardPrefs } from '../cork.js?v=79';
+import { h } from '../dom.js?v=80';
+import { tr } from '../i18n.js?v=80';
+import { md, dots } from '../dates.js?v=80';
+import { data, nameOf } from '../state.js?v=80';
+import { entryNew, newMark, sectionNew } from '../seen.js?v=80';
+import { photoImg } from '../photos.js?v=80';
+import { catLabel, likeCats, isSong } from '../cats.js?v=80';
+import { songBadge } from '../songs.js?v=80';
+import { SECTIONS, fromLabel, catText, likeFilter, setLikeFilter, entryCard, addEntry, openDetail } from '../entries.js?v=80';
+import { draw, pageNav, pageHead } from '../shell.js?v=80';
+import { writeValue } from './values.js?v=80';
+import { annivLines, addAnniv } from './anniv.js?v=80';
+import { movable, hasLayout, resetLayout, boardPrefs } from '../cork.js?v=80';
 
 function sectionPage(key) {
   const S = SECTIONS[key];
@@ -75,7 +75,9 @@ function corkBoard(key, cards, onChange) {
     return { el, seed: String(c.seed), s: Number(s.toFixed(3)) };
   });
   movable(key, grid, moving, onChange);
-  return h('div', { class: `cork-board look-${look} shape-${shape}` }, h('div', { class: 'cork' }, grid));
+  // 横長は、外側が横にスクロールして、中の枠（.cork-frame）ごと動く
+  const surface = h('div', { class: 'cork' }, grid);
+  return h('div', { class: `cork-board look-${look} shape-${shape}` }, shape === 'wide' ? h('div', { class: 'cork-frame' }, surface) : surface);
 }
 const MORE_SECTIONS = { like: ['like'], gift: ['gift'], values: ['value'], dislike: ['dislike'], anniv: ['anniversary'] };
 function morePreview(key) {

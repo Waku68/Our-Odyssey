@@ -1,13 +1,13 @@
 // その日の日数を1枚の画像にして保存する（ホームの SAVE）。
 // 横 1080 で、縦はその端末の画面と同じ比率（iPhone なら 1080×2340 くらい。写真アプリで上下にすきまが出ないように）。並びはホームとだいたい同じで、タブ・SAVE・時計は入れない。記念日の日は、ホームと同じテープも入れる。
 // iPhone では共有の画面の「画像を保存」で写真アプリに入る。共有が使えないブラウザではダウンロードになる。
-import { CONFIG } from './config.js?v=79';
-import { h, reduceMotion } from './dom.js?v=79';
-import { tr } from './i18n.js?v=79';
-import { today, daysBetween, nextMonthly, nextYearly, spanLabel, plural, dots } from './dates.js?v=79';
-import { store, data, byCreated } from './state.js?v=79';
-import { TH } from './theme.js?v=79';
-import { showDialog, closeDialog } from './forms.js?v=79';
+import { CONFIG } from './config.js?v=80';
+import { h, reduceMotion } from './dom.js?v=80';
+import { tr } from './i18n.js?v=80';
+import { today, daysBetween, nextMonthly, nextYearly, spanLabel, plural, dots } from './dates.js?v=80';
+import { store, data, byCreated } from './state.js?v=80';
+import { TH } from './theme.js?v=80';
+import { showDialog, closeDialog } from './forms.js?v=80';
 
 // 3 YEARS 10 MONTHS のような英語の長さ（テープの字。どの言語のときも英字で書く）
 const enSpan = (months) => {

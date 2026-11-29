@@ -197,20 +197,21 @@ img { max-width: 100%; display: block; }
   font-family: var(--en); font-size: 15px; letter-spacing: .06em; }
 .cork-bar button.on { background: var(--pink); color: var(--navy); }
 .cork-bar .done { font-size: 13px; }
-/* 横長のボード（設定 > ボード）：高さはカード2段ぶんで、横にスクロールする。カードの幅は縦長と同じ（見えている幅の 1/3） */
-.shape-wide .cork { container-type: inline-size; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; background-attachment: local; scrollbar-width: none; }
-.shape-wide .cork::-webkit-scrollbar { display: none; }
-.shape-wide .cork::after { display: none; }
-/* 横長は、面を画面の左右の端まで広げる（枠は上と下だけ。カードの列は、ほかの中身と同じ 24px の内側から始める） */
-.shape-wide.cork-board { margin-left: -24px; margin-right: -24px; border-left-width: 0; border-right-width: 0; border-radius: 0; }
-.shape-wide .cork { padding-left: 24px; padding-right: 24px; scroll-padding-inline: 24px; }
-.shape-wide .cork-grid { grid-template-columns: none; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: calc((100cqw - 16px) / 3); width: max-content; }
+/* 横長のボード（設定 > ボード）：外側（.cork-board）は画面の左右の端まで広がって横にスクロールし、中の枠（.cork-frame）は4辺とも閉じて中身といっしょに動く。
+   高さはカード2段ぶん。カードの幅は、見えている幅に3枚弱入るくらい（右に次のカードがのぞく） */
+.shape-wide.cork-board { margin: 2px -24px 4px; padding: 2px 12px 14px; border: none; border-image: none; border-radius: 0; background: none; box-shadow: none;
+  container-type: inline-size; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+.shape-wide.cork-board::-webkit-scrollbar { display: none; }
+.cork-frame { display: inline-block; vertical-align: top; border: 14px solid transparent; border-image: url(../assets/cork-frame.webp) 64 stretch; border-radius: 3px;
+  background: #3B2414; box-shadow: 0 8px 16px rgb(var(--navy-rgb) / .25), 0 2px 3px rgba(40, 20, 5, .35); }
+.shape-wide .cork-grid { grid-template-columns: none; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: calc((100cqw - 40px) / 3); width: max-content; }
 /* ホワイトボードと磁石（設定 > ボード） */
 .look-white.cork-board { border: 12px solid transparent; border-image: url(../assets/wb-frame.webp) 24 stretch; background: #C9CCD2; box-shadow: 0 8px 16px rgb(var(--navy-rgb) / .2), 0 2px 3px rgba(0, 0, 0, .2); }
 .look-white .cork { background: #F7F7F4 url(../assets/wb.webp) 0 0 / 420px 420px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .18); }
 .look-white .cork::after { background: radial-gradient(120% 80% at 25% 10%, rgba(255, 255, 255, .55), transparent 55%), linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, .25) 50%, transparent 60%); }
 .look-white .pol { box-shadow: calc(var(--z) * 1px) calc(var(--z) * 2px) calc(var(--z) * 2.5px) rgba(30, 35, 50, calc(.14 + var(--z) * .06)), 0 0 1px rgba(0, 0, 0, .25); }
-.shape-wide.look-white.cork-board { border-left-width: 0; border-right-width: 0; }
+.shape-wide.look-white.cork-board { border: none; background: none; box-shadow: none; }
+.look-white .cork-frame { border: 12px solid transparent; border-image: url(../assets/wb-frame.webp) 24 stretch; background: #C9CCD2; box-shadow: 0 8px 16px rgb(var(--navy-rgb) / .2), 0 2px 3px rgba(0, 0, 0, .2); }
 .pol .tack.magnet { top: -7px; width: 18px; margin-left: -9px; filter: drop-shadow(1px 2px 1.5px rgba(20, 25, 40, .35)); }
 
 /* 地図のタブ */

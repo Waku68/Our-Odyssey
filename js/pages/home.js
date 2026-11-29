@@ -1,14 +1,14 @@
 // HOME：日数（DAYS）と2人の写真、その下の年表。
-import { CONFIG } from '../config.js?v=79';
-import { h, svgIcon, reduceMotion } from '../dom.js?v=79';
-import { tr } from '../i18n.js?v=79';
-import { today, daysBetween, nextMonthly, nextYearly, spanLabel, plural, dots, md } from '../dates.js?v=79';
-import { store, data, me, byCreated } from '../state.js?v=79';
-import { newMark, entryNew } from '../seen.js?v=79';
-import { photoImg, pickPhoto } from '../photos.js?v=79';
-import { act, fadeIn } from '../shell.js?v=79';
-import { openDetail, addEntry } from '../entries.js?v=79';
-import { todaysTapes, saveDays, cheer } from '../keepsake.js?v=79';
+import { CONFIG } from '../config.js?v=80';
+import { h, svgIcon, reduceMotion } from '../dom.js?v=80';
+import { tr } from '../i18n.js?v=80';
+import { today, daysBetween, nextMonthly, nextYearly, spanLabel, plural, dots, md } from '../dates.js?v=80';
+import { store, data, me, byCreated } from '../state.js?v=80';
+import { newMark, entryNew } from '../seen.js?v=80';
+import { photoImg, pickPhoto } from '../photos.js?v=80';
+import { act, fadeIn } from '../shell.js?v=80';
+import { openDetail, addEntry } from '../entries.js?v=80';
+import { todaysTapes, saveDays, cheer } from '../keepsake.js?v=80';
 
 // 記念日のテープ：写真の下のほうに、記念日1つにつき1本。＼ ／ ＼ と向きも字の流れもかわりばんこ（紙・紺・紙）。
 // 位置は写真の台の上から測るので、写真といっしょに動く。

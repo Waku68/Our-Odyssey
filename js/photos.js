@@ -1,8 +1,8 @@
 // 写真をえらぶ・表示する・大きさをそろえる。
-import { h } from './dom.js?v=79';
-import { lang } from './i18n.js?v=79';
-import { store } from './state.js?v=79';
-import { editPhoto } from './photo-editor.js?v=79';
+import { h } from './dom.js?v=80';
+import { lang } from './i18n.js?v=80';
+import { store } from './state.js?v=80';
+import { editPhoto } from './photo-editor.js?v=80';
 
 function photoImg(path, cls = 'photo') {
   const img = h('img', { class: cls, alt: '', loading: 'lazy', decoding: 'async' });
