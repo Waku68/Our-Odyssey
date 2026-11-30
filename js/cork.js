@@ -1,8 +1,8 @@
 // コルクボードのポラロイド：タップでえらぶ（S / M / L / DONE の帯が出る）→ えらんだカードはそのまま指で動かせる（重ねてもいい）。
 // 長押しで詳細を開く。大きさは帯の S / M / L で変える（つまんで変えるのはやめた）。
 // 並びと大きさはこの端末だけに残す（相手の画面は変わらない）。動かしていないものは、今までどおりの並び。
-import { h } from './dom.js?v=88';
-import { localKey } from './store.js?v=88';
+import { h } from './dom.js?v=89';
+import { localKey } from './store.js?v=89';
 
 const KEY = localKey('our-odyssey-cork');
 const SIZES = { S: 0.72, M: 1, L: 1.45 };
@@ -308,4 +308,33 @@ function movable(name, grid, cards, onChange) {
   return { rekey };
 }
 
-export { movable, hasLayout, resetLayout, boardLook, setBoardLook, boardSize, setBoardSize, boardCols, W_MAX, ROWS_MAX };
+/* 横長のボードの横スクロールは、指についていくだけにする（離したあとに、すべって流れない）。
+   ブラウザにまかせるのは縦のスクロールだけ（CSS の touch-action: pan-y）。横は、指を動かしたぶんだけ scrollLeft を動かす。
+   マウス（ホイール・トラックパッド）はいままでどおり。えらんだカードの上は、カードを動かすほうが使う */
+function noGlide(sc) {
+  let d = null;
+  const eat = (e) => { e.preventDefault(); e.stopPropagation(); };
+  sc.addEventListener('pointerdown', (ev) => {
+    d = null;
+    if (ev.pointerType === 'mouse' || !ev.isPrimary || ev.target.closest('.pol.picked')) return;
+    d = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, left: 0, on: false };
+  });
+  sc.addEventListener('pointermove', (ev) => {
+    if (!d || ev.pointerId !== d.id) return;
+    if (!d.on) {
+      const dx = Math.abs(ev.clientX - d.x);
+      if (dx < SLOP || dx < Math.abs(ev.clientY - d.y)) return;
+      d.on = true; d.x = ev.clientX; d.left = sc.scrollLeft;   // 動きだしたところから（ぴょんと跳ねないように）
+    }
+    sc.scrollLeft = d.left - (ev.clientX - d.x);
+  });
+  sc.addEventListener('pointerup', (ev) => {
+    if (!d || ev.pointerId !== d.id) return;
+    // 横に動かしたあとのクリックで、カードをえらんだり開いたりしない
+    if (d.on) { sc.addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => sc.removeEventListener('click', eat, { capture: true }), 400); }
+    d = null;
+  });
+  sc.addEventListener('pointercancel', () => { d = null; });   // 縦のスクロールをブラウザが始めたとき・2本目の指
+}
+
+export { movable, noGlide, hasLayout, resetLayout, boardLook, setBoardLook, boardSize, setBoardSize, boardCols, W_MAX, ROWS_MAX };

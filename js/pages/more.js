@@ -1,17 +1,17 @@
 // MORE：Likes・Gifts・Values・Dislikes・Days をコルクボードで見せる一覧と、それぞれの「VIEW ALL」のページ。
-import { h } from '../dom.js?v=88';
-import { tr } from '../i18n.js?v=88';
-import { md, dots } from '../dates.js?v=88';
-import { data, nameOf } from '../state.js?v=88';
-import { entryNew, newMark, sectionNew } from '../seen.js?v=88';
-import { photoImg } from '../photos.js?v=88';
-import { catLabel, likeCats, isSong } from '../cats.js?v=88';
-import { songBadge } from '../songs.js?v=88';
-import { SECTIONS, fromLabel, catText, likeFilter, setLikeFilter, entryCard, addEntry, openDetail } from '../entries.js?v=88';
-import { draw, pageNav, pageHead } from '../shell.js?v=88';
-import { writeValue } from './values.js?v=88';
-import { annivLines, addAnniv } from './anniv.js?v=88';
-import { movable, hasLayout, resetLayout, boardLook, boardSize, setBoardSize, boardCols, W_MAX, ROWS_MAX } from '../cork.js?v=88';
+import { h } from '../dom.js?v=89';
+import { tr } from '../i18n.js?v=89';
+import { md, dots } from '../dates.js?v=89';
+import { data, nameOf } from '../state.js?v=89';
+import { entryNew, newMark, sectionNew } from '../seen.js?v=89';
+import { photoImg } from '../photos.js?v=89';
+import { catLabel, likeCats, isSong } from '../cats.js?v=89';
+import { songBadge } from '../songs.js?v=89';
+import { SECTIONS, fromLabel, catText, likeFilter, setLikeFilter, entryCard, addEntry, openDetail } from '../entries.js?v=89';
+import { draw, pageNav, pageHead } from '../shell.js?v=89';
+import { writeValue } from './values.js?v=89';
+import { annivLines, addAnniv } from './anniv.js?v=89';
+import { movable, noGlide, hasLayout, resetLayout, boardLook, boardSize, setBoardSize, boardCols, W_MAX, ROWS_MAX } from '../cork.js?v=89';
 
 function sectionPage(key) {
   const S = SECTIONS[key];
@@ -89,6 +89,7 @@ function corkBoard(key, cards, onChange) {
   // 外側（.cork-board）が横にスクロールして、中の枠（.cork-frame）ごと動く。大きさはボードごとの SIZE
   const el = h('div', { class: `cork-board look-${look}` }, h('div', { class: 'cork-frame' }, h('div', { class: 'cork' }, grid)));
   sizeBoard(el, key, cards.length);
+  noGlide(el);
   return { el, mv };
 }
 
