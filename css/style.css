@@ -162,8 +162,7 @@ img { max-width: 100%; display: block; }
 /* 外側（.cork-board）は画面の左右の端まで広がって横にスクロールする。枠つきのボード（.cork-frame）は中で枠ごと動くので、枠はボードの本当の端にだけ出る。
    横幅（--bw：画面の何倍か）と高さ（rows-auto：カードに合わせて下へ / rows-fixed：--rows 段）は 設定 > ボード。カードの幅は横幅1倍のときの 1/3 */
 .cork-board { --fw: 28px; --col: calc((100cqw - var(--fw) - 24px - 16px) / 3); position: relative; margin: 2px -24px 4px; padding: 2px 24px 14px;
-  container-type: inline-size; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none;
-  touch-action: pan-y pinch-zoom; } /* 横は指についていくだけ（離したらすべらない）。cork.js の noGlide */
+  container-type: inline-size; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; } /* 横は指についていくだけ（離したらすべらない）：cork.js の noGlide */
 .cork-board::-webkit-scrollbar { display: none; }
 .cork { min-width: calc(var(--bw, 1) * (100cqw - var(--fw))); }
 .cork { position: relative; padding: 20px 12px 18px; background: url(../assets/cork.webp) 0 0 / 300px 300px;

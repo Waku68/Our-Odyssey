@@ -1,15 +1,15 @@
 // ダイアログと入力フォーム（日付の帯、写真の欄、地図の欄など）。
-import { h, reduceMotion } from './dom.js?v=89';
-import { lang, tr } from './i18n.js?v=89';
-import { MONTHS, WEEK, pad, ymd, parse, today, utc, md, lastDay } from './dates.js?v=89';
-import { store } from './state.js?v=89';
-import { ask, notice } from './ask.js?v=89';
-import { editPhoto } from './photo-editor.js?v=89';
-import { photoImg, pickFile, pickFiles, maxSide, fitImage, morePhotos } from './photos.js?v=89';
-import { geoField, placePhoto, namePhotos, smallThumb } from './places.js?v=89';
-import { songPhotos, songPicker, songRow } from './songs.js?v=89';
-import { SONG_CAT, catLabel } from './cats.js?v=89';
-import { refresh } from './shell.js?v=89';
+import { h, reduceMotion } from './dom.js?v=90';
+import { lang, tr } from './i18n.js?v=90';
+import { MONTHS, WEEK, pad, ymd, parse, today, utc, md, lastDay } from './dates.js?v=90';
+import { store } from './state.js?v=90';
+import { ask, notice } from './ask.js?v=90';
+import { editPhoto } from './photo-editor.js?v=90';
+import { photoImg, pickFile, pickFiles, maxSide, fitImage, morePhotos } from './photos.js?v=90';
+import { geoField, placePhoto, namePhotos, smallThumb } from './places.js?v=90';
+import { songPhotos, songPicker, songRow } from './songs.js?v=90';
+import { SONG_CAT, catLabel } from './cats.js?v=90';
+import { refresh } from './shell.js?v=90';
 
 // ほかの写真の欄に入れられる枚数（表紙の1枚は別）
 const MAX_MORE = 12;
