@@ -68,6 +68,8 @@ const NOMINATIM = [
   { lat: '35.6600', lon: '139.7300', name: '東京タワー前', display_name: '東京タワー前, 港区, 東京都, 日本', extratags: {} }];
 
 const errors = [];
+// 設定のたたんである所（パスワード・バックアップ・色のこまかい調整）を開いておく
+const openFolds = (page) => page.evaluate(() => document.querySelectorAll('details.sfold').forEach((d) => { d.open = true; }));
 async function newPage(browser, mode, lang) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, timezoneId: 'Asia/Tokyo', locale: 'ja-JP', serviceWorkers: 'block' });
   const page = await ctx.newPage();
@@ -250,12 +252,12 @@ async function demoFlow(browser, lang) {
   await page.locator('#mood-add button', { hasText: 'DELETE THIS DAY' }).click(); await page.locator('dialog.ask[open] .btn').first().click(); await snap('mood-deleted');
   await page.locator('#mood-add button[type=submit]').click(); await snap('mood-error', 200);
   // SETTINGS：名前・色・言語・人の切りかえ
-  await go(page, '#/more/settings'); await page.waitForTimeout(300);
-  await page.locator('.card input[type=text]').first().fill('わっくん'); await page.locator('.card .btn').first().click(); await snap('settings-name');
+  await go(page, '#/more/settings'); await page.waitForTimeout(300); await openFolds(page);
+  await page.locator('.sitem input[type=text]').first().fill('わっくん'); await page.locator('.sitem .btn').first().click(); await snap('settings-name');
   await page.locator('.theme-chips .chip').nth(3).click(); await snap('settings-theme');
   await go(page, '#/mood'); await snap('mood-themed'); await go(page, '#/map'); await snap('map-themed', 1200);
-  await go(page, '#/more/settings'); await page.waitForTimeout(300);
-  await page.locator('.card .chips .chip', { hasText: lang === 'en' ? 'JP + EN' : 'ALL ENGLISH' }).click(); await snap('settings-lang');
+  await go(page, '#/more/settings'); await page.waitForTimeout(300); await openFolds(page);
+  await page.locator('.sitem .chips .chip', { hasText: lang === 'en' ? 'JP + EN' : 'ALL ENGLISH' }).click(); await snap('settings-lang');
   await page.locator('button', { hasText: 'SWITCH TO' }).click(); await snap('settings-switched');
   await routesTour(page, snap);
   // 再読みこみしても同じ
@@ -288,7 +290,7 @@ async function demoFlow(browser, lang) {
   await choose(() => page.locator('.slot.a').click());
   await page.waitForTimeout(600); await ed().locator('button', { hasText: 'DONE' }).click(); await snap('hero-set', 900);
   // バックアップ（まとめる部品は読みこめないので、文章だけのファイルになる）
-  await go(page, '#/more/settings'); await page.waitForTimeout(300);
+  await go(page, '#/more/settings'); await page.waitForTimeout(300); await openFolds(page);
   const dl = page.waitForEvent('download');
   await page.locator('button', { hasText: 'SAVE BACKUP' }).click();
   const d = await dl; fs.writeFileSync(path.join(out, `demo-${lang}-backup-${d.suggestedFilename()}.json`), fs.readFileSync(await d.path()));
@@ -309,7 +311,7 @@ async function demoFlow(browser, lang) {
     await page.locator('dialog.ask[open] .btn').first().click(); await page.waitForTimeout(500);
     const mid = await db();
     log('deleted:', !mid.entries.some((e) => e.id === target.id), 'entries', before.entries.length, '→', mid.entries.length);
-    await go(page, '#/more/settings'); await page.waitForTimeout(300);
+    await go(page, '#/more/settings'); await page.waitForTimeout(300); await openFolds(page);
     let fc = page.waitForEvent('filechooser');
     await page.locator('button', { hasText: 'RESTORE' }).click(); await (await fc).setFiles(zipPath);
     await snap('restore-ask', 900);
@@ -427,7 +429,7 @@ async function placesMorePhotos(page, snap, lang, IMG, choose, ed) {
     await page.locator('dialog.modal[open] .mph-add').click(); await (await fc).setFiles([IMG, IMG2]); await page.waitForTimeout(600);
     await submit(page); await page.waitForTimeout(900);
     await page.locator('dialog[open] .x').click(); await page.waitForTimeout(300);
-    await go(page, '#/more/settings'); await page.waitForTimeout(300);
+    await go(page, '#/more/settings'); await page.waitForTimeout(300); await openFolds(page);
     const dz = page.waitForEvent('download');
     await page.locator('button', { hasText: 'SAVE BACKUP' }).click();
     const zipPath = path.join(out, `demo-${lang}-more-photos-backup.zip`); await (await dz).saveAs(zipPath);
@@ -436,7 +438,7 @@ async function placesMorePhotos(page, snap, lang, IMG, choose, ed) {
     await page.locator('dialog[open] button', { hasText: 'DELETE' }).click(); await page.waitForTimeout(300);
     await page.locator('dialog.ask[open] .btn').first().click(); await page.waitForTimeout(600);
     check(!(await db()).entries.some((e) => e.title === '写真がたくさんの場所'), 'バックアップの確認：消せていない');
-    await go(page, '#/more/settings'); await page.waitForTimeout(300);
+    await go(page, '#/more/settings'); await page.waitForTimeout(300); await openFolds(page);
     fc = page.waitForEvent('filechooser');
     await page.locator('button', { hasText: 'RESTORE' }).click(); await (await fc).setFiles(zipPath); await page.waitForTimeout(900);
     await page.locator('dialog.ask[open] .btn').first().click(); await page.waitForTimeout(900);
@@ -486,7 +488,7 @@ async function liveFlow(browser) {
   // MOOD と設定、パスワード、ログアウト
   await go(page, '#/mood'); await page.waitForTimeout(400);
   await page.locator('#mood-add .levels button').nth(4).click(); await page.locator('#mood-add button[type=submit]').click(); await snap('mood-saved');
-  await go(page, '#/more/settings'); await page.waitForTimeout(300);
+  await go(page, '#/more/settings'); await page.waitForTimeout(300); await openFolds(page);
   const pw = page.locator('.pwform input[type=password]');
   await pw.nth(0).fill('password1'); await pw.nth(1).fill('short'); await pw.nth(2).fill('short'); await page.locator('.pwform button[type=submit]').click(); await snap('pw-short', 200);
   await pw.nth(1).fill('password2'); await pw.nth(2).fill('password2'); await page.locator('.pwform button[type=submit]').click(); await snap('pw-changed');

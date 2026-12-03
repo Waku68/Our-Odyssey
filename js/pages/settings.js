@@ -1,16 +1,16 @@
-// SETTINGS：見える範囲の説明、名前、言語、色のテーマ、パスワード、通知、バックアップ、ログアウト。
-import { CONFIG } from '../config.js?v=91';
-import { h } from '../dom.js?v=91';
-import { lang, tr, setLang } from '../i18n.js?v=91';
-import { today } from '../dates.js?v=91';
-import { store, data, me, nameOf, partner } from '../state.js?v=91';
-import { ask, notice } from '../ask.js?v=91';
-import { localKey } from '../store.js?v=91';
-import { morePhotos } from '../photos.js?v=91';
-import * as theme from '../theme.js?v=91';
-import { boardLook, setBoardLook } from '../cork.js?v=91';
-import { act, refresh, draw, pageNav, pageHead, tellSwLang, start } from '../shell.js?v=91';
-import { scopeTag } from '../scope.js?v=91';
+// SETTINGS：SHARED（名前）／DEVICE（言語、色のテーマ、ボード、通知）／ACCOUNT（パスワード、バックアップ、ログアウト）。
+import { CONFIG } from '../config.js?v=92';
+import { h } from '../dom.js?v=92';
+import { lang, tr, setLang } from '../i18n.js?v=92';
+import { today } from '../dates.js?v=92';
+import { store, data, me, nameOf, partner } from '../state.js?v=92';
+import { ask, notice } from '../ask.js?v=92';
+import { localKey } from '../store.js?v=92';
+import { morePhotos } from '../photos.js?v=92';
+import * as theme from '../theme.js?v=92';
+import { boardLook, setBoardLook } from '../cork.js?v=92';
+import { act, refresh, draw, pageNav, pageHead, tellSwLang, start } from '../shell.js?v=92';
+import { scopeTag } from '../scope.js?v=92';
 
 const b64ToBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 async function enablePush() {
@@ -117,9 +117,20 @@ async function restore() {
     for (const c of myC) await store.restore('comments', only(c, COMMENT_COLS));
   });
 }
+/* 画面の組み立て：見える範囲ごとに3つに分ける（SHARED ふたりで共有／DEVICE この端末だけ／ACCOUNT）。
+   たまにしか使わないもの（パスワード・バックアップ・色のこまかい調整）はたたんでおく */
+const folds = new Set();   // 開いているたたみ（相手の更新などで描きなおしても、開いたまま）
+const group = (en, sub, ...kids) => h('section', { class: 'sgroup' }, h('div', { class: 'sg-head' }, h('h2', {}, en), sub), kids);
+const item = (label, ...kids) => h('div', { class: 'sitem' }, label && h('h3', {}, label), kids);
+function fold(key, summary, cls, ...kids) {
+  const d = h('details', { class: cls, open: folds.has(key) },
+    h('summary', {}, h('span', {}, summary), h('span', { class: 'chev', 'aria-hidden': 'true' }, '↓')), h('div', { class: 'fold-body' }, kids));
+  d.addEventListener('toggle', () => { if (d.open) folds.add(key); else folds.delete(key); });
+  return d;
+}
 function settingsPage() {
   const my = data.profiles.find((p) => p.id === me()) || {};
-  const name = h('input', { type: 'text', value: my.display_name || '' });
+  const name = h('input', { type: 'text', value: my.display_name || '', 'aria-label': tr('名前', 'Name') });
   const canPush = store.mode === 'supabase' && !!CONFIG.VAPID_PUBLIC_KEY;
   const toggle = h('input', { type: 'checkbox', disabled: !canPush, onchange: (ev) => act(ev.target.checked ? enablePush : disablePush) });
   if (canPush && my.notify && 'serviceWorker' in navigator) {
@@ -128,34 +139,36 @@ function settingsPage() {
   const backupBtn = h('button', { class: 'btn ghost', onclick: async () => { backupBtn.disabled = true; try { await backup(); } finally { backupBtn.disabled = false; } } }, 'SAVE BACKUP');
   const restoreBtn = h('button', { class: 'btn ghost', onclick: async () => { restoreBtn.disabled = true; try { await restore(); } finally { restoreBtn.disabled = false; } } }, 'RESTORE');
   return h('div', {}, pageNav(true), pageHead('Settings'),
-    h('div', { class: 'cards' },
-      scopeCard(),
-      h('section', { class: 'card' }, h('h2', {}, tr('名前', 'Name')),
+    group('Shared', h('span', { class: 'sg-sub' }, tr('ふたりで共有', 'Seen by both of you')),
+      h('p', { class: 'sg-lead' }, tr('名前や記録は相手にも見えます。', 'Your name and entries are visible to your partner, except things marked '), scopeTag('me'),
+        tr(' のもの（MOOD・SECRET）だけは見えません。', ' (MOOD, SECRET).')),
+      item(tr('名前', 'Name'),
         h('div', { class: 'row', style: 'flex-wrap: nowrap' }, name,
-          h('button', { class: 'btn', onclick: () => act(() => store.saveProfile({ display_name: name.value.trim() })) }, 'SAVE'))),
-      langCard(),
-      themeCard(),
-      boardCard(),
-      store.mode === 'supabase' && passwordCard(),
-      h('section', { class: 'card' }, h('h2', {}, tr('記念日の通知', 'Anniversary notifications'), scopeTag('device')),
-        h('label', { class: 'check' }, toggle, tr('この端末で通知を受け取る', 'Get notifications on this device')),
+          h('button', { class: 'btn', onclick: () => act(() => store.saveProfile({ display_name: name.value.trim() })) }, 'SAVE')))),
+    group('Device', scopeTag('device'),
+      h('p', { class: 'sg-lead' }, tr('ここで変えても、相手の画面やほかの端末は変わりません。', "Changes here don't affect your partner's screen or your other devices.")),
+      langItem(),
+      themeItem(),
+      boardItem(),
+      item(tr('記念日の通知', 'Anniversary notifications'),
+        h('label', { class: 'check' }, toggle, tr('この端末で受け取る', 'Get them on this device')),
         h('p', { class: 'muted' }, canPush
-          ? tr('月ごとの記念日・100日ごと・足した記念日の当日、朝8時ごろに届きます。iPhoneは「ホーム画面に追加」したアイコンから開いてオンにしてください。', 'Sent around 8 AM on monthly anniversaries, every 100 days, and on days you added. On iPhone, open the app from the Home Screen icon to turn this on.')
-          : tr('通知は、本番の保存先と通知の鍵を設定すると使えるようになります。', 'Notifications work once the live database and notification keys are set up.'))),
-      h('section', { class: 'card' }, h('h2', {}, tr('バックアップ', 'Backup')),
-        h('p', {}, tr('書いた内容と写真を、ひとつのファイルにまとめてこの端末に保存します。', 'Saves everything you wrote and all photos into one file on this device.')),
-        h('p', { class: 'muted' }, tr('RESTORE は、保存したファイルから、消えてしまった自分の記録だけを戻します。気分の記録は本人の分しか入らないので、ふたりそれぞれ保存してください。', 'RESTORE brings back only your own items that are missing, from a saved file. Mood records are saved per person, so each of you should save a backup.')),
+          ? tr('月ごとの記念日・100日ごと・足した記念日の朝8時ごろ。iPhoneは「ホーム画面に追加」したアイコンから開いてオンに。', 'Around 8 AM on monthly anniversaries, every 100 days and days you added. On iPhone, turn it on from the Home Screen icon.')
+          : tr('本番の保存先と通知の鍵を設定すると使えます。', 'Works once the live database and notification keys are set up.')))),
+    group('Account', h('span', { class: 'sg-sub' }, tr('ログインとバックアップ', 'Login & backup')),
+      store.mode === 'supabase' && fold('password', tr('パスワードを変える', 'Change password'), 'sitem sfold', passwordForm()),
+      fold('backup', tr('バックアップと復元', 'Backup & restore'), 'sitem sfold',
+        h('p', { class: 'muted' }, tr('書いた内容と写真を1つのファイルにしてこの端末に保存します。RESTORE は、消えた自分の記録だけを戻します。気分は本人の分しか入らないので、ふたりそれぞれ保存してください。', 'Saves everything you wrote and all photos into one file on this device. RESTORE brings back only your own missing items. Moods are per person, so each of you should save one.')),
         h('div', { class: 'row' }, backupBtn, restoreBtn)),
       store.mode === 'demo'
-        ? h('section', { class: 'card' }, h('h2', {}, tr('お試しモード', 'Demo mode')),
-          h('p', {}, tr(`いまは「${nameOf(me())}」として見ています。`, `You're viewing as ${nameOf(me())}.`)),
+        ? item(tr('お試しモード', 'Demo mode'),
+          h('p', { class: 'muted' }, tr(`いまは「${nameOf(me())}」として見ています。`, `You're viewing as ${nameOf(me())}.`)),
           h('div', { class: 'row' },
             h('button', { class: 'btn ghost', onclick: () => { store.switchUser(); refresh(); } }, `SWITCH TO ${partner() ? nameOf(partner().id) : 'PARTNER'}`),
             h('button', { class: 'link', onclick: async () => { if (await ask(tr('お試しで書いた内容をぜんぶ消しますか？', 'Delete everything written in demo mode?'), { ok: 'DELETE ALL', danger: true })) { localStorage.removeItem(localKey('our-odyssey-demo')); location.reload(); } } }, 'CLEAR DEMO DATA')))
-        : h('section', { class: 'card' }, h('h2', {}, tr('ログアウト', 'Log out')),
-          h('button', { class: 'btn ghost', onclick: async () => { await store.signOut(); location.hash = '#/'; start(); } }, 'LOG OUT'))));
+        : item(null, h('button', { class: 'btn ghost', onclick: async () => { await store.signOut(); location.hash = '#/'; start(); } }, 'LOG OUT'))));
 }
-function passwordCard() {
+function passwordForm() {
   const login = (store.user()?.email || '').split('@')[0];
   const input = (ac) => h('input', { type: 'password', autocomplete: ac, required: true });
   const cur = input('current-password'), next = input('new-password'), again = input('new-password');
@@ -180,9 +193,9 @@ function passwordCard() {
   h('label', {}, tr('新しいパスワード（8文字以上）', 'New password (8+ characters)'), next),
   h('label', {}, tr('新しいパスワード（もう一度）', 'New password (again)'), again),
   msg, h('div', { class: 'row' }, btn));
-  return h('section', { class: 'card' }, h('h2', {}, tr('パスワード', 'Password')), form);
+  return form;
 }
-function themeCard() {
+function themeItem() {
   let cur = theme.load();
   const swatch = (t) => { const c = theme.colors(t); return h('span', { class: 'sw', style: `background:${c.pink};box-shadow:inset 0 0 0 6px ${c.paper}, 0 0 0 1.5px ${c.navy}` }); };
   const chips = h('div', { class: 'chips theme-chips' });
@@ -202,41 +215,32 @@ function themeCard() {
   slider.addEventListener('change', () => set({ hue: +slider.value, ink: cur.ink }, true));
   ink.addEventListener('change', () => set({ hue: cur.hue, ink: ink.checked }, true));
   set(cur, false);
-  return h('section', { class: 'card' }, h('h2', {}, tr('色のテーマ', 'Color theme'), scopeTag('device')),
+  return item(tr('色のテーマ', 'Color theme'),
     chips,
-    h('label', { class: 'hue-row' }, tr('色相をこまかく', 'Fine-tune hue'), slider),
-    h('label', { class: 'check' }, ink, tr('文字の紺色もいっしょに変える', 'Shift the navy text color too')),
-    h('div', { class: 'row' }, h('button', { type: 'button', class: 'link', onclick: () => set({ hue: theme.PRESETS[0].hue, ink: false }, true) }, 'RESET')),
-    h('p', { class: 'muted' }, tr('写真や花・ボードの色はそのまま。この端末だけに反映されます。', 'Photos, flowers and the boards keep their colors. Applies to this device only.')));
+    fold('hue', 'FINE-TUNE', 'sfold small',
+      h('label', { class: 'hue-row' }, tr('色相', 'Hue'), slider),
+      h('label', { class: 'check' }, ink, tr('文字の紺色もいっしょに変える', 'Shift the navy text color too')),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'link', onclick: () => set({ hue: theme.PRESETS[0].hue, ink: false }, true) }, 'RESET'))),
+    h('p', { class: 'muted' }, tr('写真や花・ボードの色はそのまま。', 'Photos, flowers and boards keep their colors.')));
 }
 // ボード（LIKES などのコルクボード）の見た目。ぜんぶのボード共通・この端末だけ。大きさは MORE の各ボードの SIZE で
-function boardCard() {
-  const card = h('section', { class: 'card' });
+function boardItem() {
+  const card = item(tr('ボード', 'Boards'));
   const render = () => {
     const look = boardLook();
     const opt = (v, label) => h('button', { type: 'button', class: `chip${look === v ? ' on' : ''}`, 'aria-pressed': String(look === v), onclick: () => { setBoardLook(v); render(); } }, label);
-    card.replaceChildren(h('h2', {}, tr('ボード', 'Boards'), scopeTag('device')),
+    card.replaceChildren(h('h3', {}, tr('ボード', 'Boards')),
       h('div', { class: 'chips' }, opt('cork', tr('コルクと画鋲', 'CORK & PINS')), opt('white', tr('ホワイトボードと磁石', 'WHITEBOARD & MAGNETS'))),
-      h('p', { class: 'muted' }, tr('LIKES などのボードぜんぶの見た目です（この端末だけ）。大きさは、MORE の各ボードの SIZE からボードごとに変えられます。', 'The look of every board, such as LIKES (this device only). Change each board’s size with its SIZE button on MORE.')));
+      h('p', { class: 'muted' }, tr('大きさは MORE の各ボードの SIZE から。', 'Change each board’s size with SIZE on MORE.')));
   };
   render();
   return card;
 }
-// しるし（scope.js）の見かた。しるしのないものは共有
-function scopeCard() {
-  return h('section', { class: 'card' }, h('h2', {}, tr('見える範囲', 'Who sees what')),
-    h('p', {}, tr('しるしのないものは、ふたりで共有されます。相手にも見えて、どの端末から開いても同じです。', 'Anything without a mark is shared: your partner sees it too, and it’s the same on every device.')),
-    h('dl', { class: 'scope-key' },
-      h('dt', {}, scopeTag('me')),
-      h('dd', {}, tr('相手には見えません。MOOD の気分の記録と、SECRET の写真。', 'Your partner can’t see it. Your MOOD log and SECRET photos.')),
-      h('dt', {}, scopeTag('device')),
-      h('dd', {}, tr('この端末の中にだけ残ります。相手の画面や、ほかの端末は変わりません。表示の言語・色のテーマ・ボードの見た目と大きさ・カードの並び・通知。', 'Kept on this device only. Your partner’s screen and your other devices don’t change. Language, color theme, board look and size, card layout, notifications.'))));
-}
-function langCard() {
+function langItem() {
   const opt = (v, label) => h('button', { type: 'button', class: `chip${lang === v ? ' on' : ''}`, 'aria-pressed': String(lang === v), onclick: () => { setLang(v); tellSwLang(); draw(); } }, label);
-  return h('section', { class: 'card' }, h('h2', {}, tr('表示の言語', 'Language'), scopeTag('device')),
+  return item(tr('表示の言語', 'Language'),
     h('div', { class: 'chips' }, opt('ja', 'JP + EN'), opt('en', 'ALL ENGLISH')),
-    h('p', { class: 'muted' }, tr('ふだんは日本語で、ボタンだけ英語。「ALL ENGLISH」にすると全部英語になります（この端末だけ）。', 'ALL ENGLISH shows every screen in English; JP + EN shows Japanese text with English buttons. Applies to this device only.')));
+    h('p', { class: 'muted' }, tr('JP + EN は、日本語でボタンだけ英語。', 'JP + EN: Japanese text, English buttons.')));
 }
 
 export { settingsPage };

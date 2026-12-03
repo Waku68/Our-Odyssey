@@ -829,9 +829,31 @@ dialog.ask.closing::backdrop { animation: fade .15s ease reverse forwards; }
 .scope.device { border: 1.5px dashed currentColor; padding: 1.5px 7.5px 1.5px 5.5px; color: var(--navy); }
 .head > .scope { display: flex; width: fit-content; margin-top: 12px; }
 .mhead .scope { margin: 0 0 8px 6px; vertical-align: top; }
-.card h2 .scope, .bs-title .scope { margin-left: 8px; position: relative; top: -1px; }
+.bs-title .scope { margin-left: 8px; position: relative; top: -1px; }
 .acc-head .jp .scope { margin-left: 6px; padding: 4px; }
 .acc-head .jp .scope .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.scope-key { display: grid; grid-template-columns: max-content 1fr; gap: 10px 12px; align-items: start; margin: 12px 0 0; }
-.scope-key dt { margin: 0; padding-top: 2px; }
-.scope-key dd { margin: 0; font-size: 13px; line-height: 1.6; }
+
+/* SETTINGS：見える範囲ごとのまとまり（SHARED / DEVICE / ACCOUNT）と、その中の項目。たまにしか使わないものは details でたたむ */
+.sgroup { margin-top: 26px; border-top: var(--line); }
+.sg-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; padding: 12px 0 4px; }
+.sg-head h2 { margin: 0; font-family: var(--en); font-weight: 400; text-transform: uppercase; font-size: 40px; line-height: 1.05; }
+.sg-head .sg-sub { font-size: 12px; font-weight: 800; }
+.sg-head .scope { position: relative; top: -6px; }
+.sg-lead { margin: 0 0 4px; font-size: 13px; font-weight: 800; line-height: 1.7; }
+.sg-lead .scope { margin: 0 2px; position: relative; top: -1px; }
+.sitem { padding: 16px 0; }
+.sitem + .sitem { border-top: 1px dashed color-mix(in srgb, var(--navy) 35%, transparent); }
+.sitem > h3 { margin: 0 0 8px; font-size: 15px; font-weight: 800; line-height: 1.4; }
+.sitem > .muted { margin: 8px 0 0; }
+.sitem > .check { margin-top: 0; }
+.sfold > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; font-size: 15px; font-weight: 800; }
+.sfold > summary::-webkit-details-marker { display: none; }
+.sfold > summary .chev { font-family: var(--en); font-size: 18px; transition: transform .25s; }
+.sfold[open] > summary .chev { transform: rotate(180deg); }
+.sfold .fold-body { padding-top: 12px; }
+.sfold .fold-body > .muted { margin: 0 0 10px; }
+.sfold.small { margin-top: 10px; }
+.sfold.small > summary { justify-content: flex-start; font-family: var(--en); font-size: 12px; letter-spacing: .08em; }
+.sfold.small > summary .chev { font-size: 13px; }
+.sfold.small .fold-body { padding-top: 4px; }
+.sfold.small .hue-row { display: block; margin-top: 6px; }

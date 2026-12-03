@@ -1,14 +1,14 @@
 // 入口。色のテーマを当て、ページを登録して、起動する。
 // ※ js/ の中の import と index.html の ?v= は、ぜんぶ同じ数字にそろえる（README の「つくり」を参照）。
-import * as theme from './theme.js?v=91';
-import { setPages, start } from './shell.js?v=91';
-import { home } from './pages/home.js?v=91';
-import { mapPage } from './pages/map.js?v=91';
-import { moodPage } from './pages/mood.js?v=91';
-import { morePage, sectionPage } from './pages/more.js?v=91';
-import { valuesPage } from './pages/values.js?v=91';
-import { annivPage } from './pages/anniv.js?v=91';
-import { settingsPage } from './pages/settings.js?v=91';
+import * as theme from './theme.js?v=92';
+import { setPages, start } from './shell.js?v=92';
+import { home } from './pages/home.js?v=92';
+import { mapPage } from './pages/map.js?v=92';
+import { moodPage } from './pages/mood.js?v=92';
+import { morePage, sectionPage } from './pages/more.js?v=92';
+import { valuesPage } from './pages/values.js?v=92';
+import { annivPage } from './pages/anniv.js?v=92';
+import { settingsPage } from './pages/settings.js?v=92';
 
 // 2本指で縮めたとき、画面より小さくはならないようにする（iPhone で縮めすぎて外が見えてから戻る動きを止める）。
 // 拡大と、拡大したところから元の大きさまで戻すのはそのまま。地図・気分・写真などの中のピンチは、それぞれが自分で受けとる。
