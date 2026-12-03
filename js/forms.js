@@ -1,15 +1,16 @@
 // ダイアログと入力フォーム（日付の帯、写真の欄、地図の欄など）。
-import { h, reduceMotion } from './dom.js?v=90';
-import { lang, tr } from './i18n.js?v=90';
-import { MONTHS, WEEK, pad, ymd, parse, today, utc, md, lastDay } from './dates.js?v=90';
-import { store } from './state.js?v=90';
-import { ask, notice } from './ask.js?v=90';
-import { editPhoto } from './photo-editor.js?v=90';
-import { photoImg, pickFile, pickFiles, maxSide, fitImage, morePhotos } from './photos.js?v=90';
-import { geoField, placePhoto, namePhotos, smallThumb } from './places.js?v=90';
-import { songPhotos, songPicker, songRow } from './songs.js?v=90';
-import { SONG_CAT, catLabel } from './cats.js?v=90';
-import { refresh } from './shell.js?v=90';
+import { h, reduceMotion } from './dom.js?v=91';
+import { lang, tr } from './i18n.js?v=91';
+import { MONTHS, WEEK, pad, ymd, parse, today, utc, md, lastDay } from './dates.js?v=91';
+import { store } from './state.js?v=91';
+import { ask, notice } from './ask.js?v=91';
+import { editPhoto } from './photo-editor.js?v=91';
+import { photoImg, pickFile, pickFiles, maxSide, fitImage, morePhotos } from './photos.js?v=91';
+import { geoField, placePhoto, namePhotos, smallThumb } from './places.js?v=91';
+import { songPhotos, songPicker, songRow } from './songs.js?v=91';
+import { SONG_CAT, catLabel } from './cats.js?v=91';
+import { refresh } from './shell.js?v=91';
+import { scopeTag } from './scope.js?v=91';
 
 // ほかの写真の欄に入れられる枚数（表紙の1枚は別）
 const MAX_MORE = 12;
@@ -334,14 +335,14 @@ function formParts({ fields, initial = {}, onSubmit, after, submitLabel = 'SAVE'
   };
   return { controls: fields.map(control), err, submit, handle, isDirty: () => dirty };
 }
-function openForm({ title, en, lead, fields, initial, onSubmit }) {
+function openForm({ title, en, scope, lead, fields, initial, onSubmit }) {
   const dlg = h('dialog', { class: 'modal', 'aria-label': title });
   const fp = formParts({ fields, initial, onSubmit, after: async () => { closeDialog(dlg, true); await refresh(); } });
   dlg.guard = async () => !fp.isDirty() || ask(tr('書きかけの内容を捨てますか？', 'Discard what you wrote?'),
     { text: tr('閉じると、いま書いた内容と写真は消えます。', 'If you close now, your text and photo will be lost.'), ok: 'DISCARD', cancel: 'KEEP WRITING', danger: true });
   dlg.append(h('form', { class: 'sheet', novalidate: true, onsubmit: fp.handle },
     h('div', { class: 'mhead' },
-      h('div', {}, en && h('div', { class: 'tag' }, en), h('h2', {}, title), lead && h('p', { class: 'lead' }, lead)),
+      h('div', {}, en && h('div', { class: 'tag' }, en), scope && scopeTag(scope), h('h2', {}, title), lead && h('p', { class: 'lead' }, lead)),
       h('button', { type: 'button', class: 'x', 'aria-label': 'Close', onclick: () => closeDialog(dlg) }, '×')),
     h('div', { class: 'mbody' }, fp.controls),
     h('div', { class: 'mfoot' }, fp.err, h('div', { class: 'row' }, fp.submit,

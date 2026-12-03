@@ -1,17 +1,18 @@
 // MORE：Likes・Gifts・Values・Dislikes・Days をコルクボードで見せる一覧と、それぞれの「VIEW ALL」のページ。
-import { h } from '../dom.js?v=90';
-import { tr } from '../i18n.js?v=90';
-import { md, dots } from '../dates.js?v=90';
-import { data, nameOf } from '../state.js?v=90';
-import { entryNew, newMark, sectionNew } from '../seen.js?v=90';
-import { photoImg } from '../photos.js?v=90';
-import { catLabel, likeCats, isSong } from '../cats.js?v=90';
-import { songBadge } from '../songs.js?v=90';
-import { SECTIONS, fromLabel, catText, likeFilter, setLikeFilter, entryCard, addEntry, openDetail } from '../entries.js?v=90';
-import { draw, pageNav, pageHead } from '../shell.js?v=90';
-import { writeValue } from './values.js?v=90';
-import { annivLines, addAnniv } from './anniv.js?v=90';
-import { movable, noGlide, hasLayout, resetLayout, boardLook, boardSize, setBoardSize, boardCols, W_MAX, ROWS_MAX } from '../cork.js?v=90';
+import { h } from '../dom.js?v=91';
+import { tr } from '../i18n.js?v=91';
+import { md, dots } from '../dates.js?v=91';
+import { data, nameOf } from '../state.js?v=91';
+import { entryNew, newMark, sectionNew } from '../seen.js?v=91';
+import { photoImg } from '../photos.js?v=91';
+import { catLabel, likeCats, isSong } from '../cats.js?v=91';
+import { songBadge } from '../songs.js?v=91';
+import { SECTIONS, fromLabel, catText, likeFilter, setLikeFilter, entryCard, addEntry, openDetail } from '../entries.js?v=91';
+import { draw, pageNav, pageHead } from '../shell.js?v=91';
+import { scopeTag } from '../scope.js?v=91';
+import { writeValue } from './values.js?v=91';
+import { annivLines, addAnniv } from './anniv.js?v=91';
+import { movable, noGlide, hasLayout, resetLayout, boardLook, boardSize, setBoardSize, boardCols, W_MAX, ROWS_MAX } from '../cork.js?v=91';
 
 function sectionPage(key) {
   const S = SECTIONS[key];
@@ -28,7 +29,7 @@ function sectionPage(key) {
     if (likeFilter) items = items.filter((e) => e.category === likeFilter);
   }
   return h('div', {}, pageNav(true),
-    pageHead(S.en, h('button', { class: 'btn', onclick: add }, '+ ADD')),
+    pageHead(S.en, S.own && scopeTag('me'), h('button', { class: 'btn', onclick: add }, '+ ADD')),
     S.own && h('p', { class: 'muted' }, S.lead()),
     chips,
     items.length ? h('div', { class: 'cards' }, items.map((e) => entryCard(e, key)))
@@ -42,7 +43,7 @@ const MORE = [
   { key: 'values', en: 'Values', jp: '価値観', sub: 'What we think' },
   { key: 'dislike', en: 'Dislikes', jp: '嫌いなもの', sub: 'Not for them' },
   { key: 'anniv', en: 'Days', jp: '記念日', sub: 'Anniversaries' },
-  { key: 'secret', en: 'Secret', jp: '自分だけの写真', sub: 'Only you can see' },
+  { key: 'secret', en: 'Secret', jp: '写真', sub: 'Photos', scope: 'me' },
   { key: 'settings', en: 'Settings', jp: '設定', sub: '', link: true },
 ];
 
@@ -124,7 +125,7 @@ function sizeControls(key, b, n, tidy) {
   hs.addEventListener('input', () => apply(hs, { rows: +hs.value >= AUTO ? 0 : +hs.value }));
   const open = sizeOpen.has(key);
   const panel = h('div', { class: 'board-size', hidden: !open },
-    h('div', { class: 'bs-title' }, tr('このボードの大きさ', 'Size of this board')),
+    h('div', { class: 'bs-title' }, tr('このボードの大きさ', 'Size of this board'), scopeTag('device')),
     h('label', { class: 'board-slider', for: ws.id }, wl, ws),
     h('label', { class: 'board-slider', for: hs.id }, hl, hs));
   // SIZE / DONE はパネルを出し入れするだけ（ページは作り直さない）
@@ -187,7 +188,7 @@ function morePage() {
         li.classList.add('moving'); clearTimeout(li.movingTimer);
         li.movingTimer = setTimeout(() => li.classList.remove('moving'), 450);
         if (now) moreOpen.add(m.key); else moreOpen.delete(m.key);
-      } }, h('span', { class: 'en' }, m.en), h('span', { class: 'jp' }, `${sub}・${p.n}`, MORE_SECTIONS[m.key] && sectionNew(MORE_SECTIONS[m.key]) ? h('span', { class: 'newchip' }, 'NEW') : null), gearIcon());
+      } }, h('span', { class: 'en' }, m.en), h('span', { class: 'jp' }, `${sub}・${p.n}`, MORE_SECTIONS[m.key] && sectionNew(MORE_SECTIONS[m.key]) ? h('span', { class: 'newchip' }, 'NEW') : null, m.scope && scopeTag(m.scope)), gearIcon());
       li.append(head, h('div', { class: 'acc-panel' }, h('div', { class: 'acc-inner' },
         p.items.length ? p.items : h('p', { class: 'muted' }, tr('まだ何もありません。', 'Nothing here yet.')),
         h('div', { class: 'row' },

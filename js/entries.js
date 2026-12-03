@@ -1,15 +1,16 @@
 // ひとつの記録（場所・好きなもの・贈りもの など）の欄の決まり、カード、詳細、足す・なおす・消す。
-import { h } from './dom.js?v=90';
-import { tr } from './i18n.js?v=90';
-import { dots, today } from './dates.js?v=90';
-import { store, data, me, nameOf, byCreated } from './state.js?v=90';
-import { entryNew, newMark, markSeenNow } from './seen.js?v=90';
-import { ask } from './ask.js?v=90';
-import { photoImg, pickPhoto, morePhotos, allPhotos, moreOf } from './photos.js?v=90';
-import { catLabel, likeCats, isSong, SONG_CAT } from './cats.js?v=90';
-import { songPlayer } from './songs.js?v=90';
-import { showDialog, closeDialog, openForm, F } from './forms.js?v=90';
-import { act } from './shell.js?v=90';
+import { h } from './dom.js?v=91';
+import { tr } from './i18n.js?v=91';
+import { dots, today } from './dates.js?v=91';
+import { store, data, me, nameOf, byCreated } from './state.js?v=91';
+import { entryNew, newMark, markSeenNow } from './seen.js?v=91';
+import { ask } from './ask.js?v=91';
+import { photoImg, pickPhoto, morePhotos, allPhotos, moreOf } from './photos.js?v=91';
+import { catLabel, likeCats, isSong, SONG_CAT } from './cats.js?v=91';
+import { songPlayer } from './songs.js?v=91';
+import { showDialog, closeDialog, openForm, F } from './forms.js?v=91';
+import { act } from './shell.js?v=91';
+import { scopeTag } from './scope.js?v=91';
 
 // Likes のしぼりこみ（えらんでいる種類）と、ひらいているひとこと欄
 let likeFilter = '';
@@ -101,7 +102,7 @@ function entryCard(e, key) {
 // extra：はじめから入れておく値（年表の「足す枠」は、その頃の日付を入れてひらく）
 function addEntry(key, extra = {}) {
   const S = SECTIONS[key];
-  openForm({ title: 'Add', en: S.en, lead: S.lead(), fields: S.fields(), initial: { ...(key === 'like' && likeFilter ? { category: likeFilter } : key === 'gift' ? { category: 'given' } : {}), ...extra },
+  openForm({ title: 'Add', en: S.en, scope: S.own && 'me', lead: S.lead(), fields: S.fields(), initial: { ...(key === 'like' && likeFilter ? { category: likeFilter } : key === 'gift' ? { category: 'given' } : {}), ...extra },
     onSubmit: (v) => store.saveEntry(newEntryRow(key, v)) });
 }
 
@@ -109,7 +110,7 @@ function addEntry(key, extra = {}) {
 
 function entryEdit(e) {
   const S = SECTIONS[e.section];
-  openForm({ title: 'Edit', en: S.en, fields: S.fields(), initial: editInitial(e),
+  openForm({ title: 'Edit', en: S.en, scope: S.own && 'me', fields: S.fields(), initial: editInitial(e),
     onSubmit: (v) => store.saveEntry({ id: e.id, title: v.title, body: v.body, date: v.date, category: v.category, lat: v.lat, lng: v.lng, photo: v.photo, ...moreOf(v, e), ...songOf(v, e) }) });
 }
 function entryWent(e) {
@@ -147,7 +148,7 @@ function openDetail(id) {
     const meta = entryMeta(e);
     dlg.replaceChildren(h('div', { class: 'sheet' },
       h('div', { class: 'mhead' },
-        h('div', {}, SECTIONS[e.section] && h('div', { class: `tag ${e.section}` }, SECTIONS[e.section].en), h('h2', { class: 'dtitle' }, e.title), h('p', { class: 'lead' }, meta)),
+        h('div', {}, SECTIONS[e.section] && h('div', { class: `tag ${e.section}` }, SECTIONS[e.section].en), SECTIONS[e.section]?.own && scopeTag('me'), h('h2', { class: 'dtitle' }, e.title), h('p', { class: 'lead' }, meta)),
         h('button', { type: 'button', class: 'x', 'aria-label': 'Close', onclick: () => closeDialog(dlg) }, '×')),
       h('div', { class: 'mbody' },
         morePhotos(e).length ? photoGallery(allPhotos(e)) : e.photo && photoImg(e.photo, 'dphoto'),

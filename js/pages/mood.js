@@ -1,13 +1,14 @@
 // MOOD：気分の記録（本人だけに見える）。グラフと、日ごとの入力。
-import { h, reduceMotion } from '../dom.js?v=90';
-import { tr } from '../i18n.js?v=90';
-import { today, md } from '../dates.js?v=90';
-import { store, data, me } from '../state.js?v=90';
-import { markSeenNow, moodSig } from '../seen.js?v=90';
-import { ask } from '../ask.js?v=90';
-import { dayStrip } from '../forms.js?v=90';
-import { levels, moodChart } from '../mood-chart.js?v=90';
-import { act, draw, pageNav, pageHead } from '../shell.js?v=90';
+import { h, reduceMotion } from '../dom.js?v=91';
+import { tr } from '../i18n.js?v=91';
+import { today, md } from '../dates.js?v=91';
+import { store, data, me } from '../state.js?v=91';
+import { markSeenNow, moodSig } from '../seen.js?v=91';
+import { ask } from '../ask.js?v=91';
+import { scopeTag } from '../scope.js?v=91';
+import { dayStrip } from '../forms.js?v=91';
+import { levels, moodChart } from '../mood-chart.js?v=91';
+import { act, draw, pageNav, pageHead } from '../shell.js?v=91';
 
 let moodSel = null;
 
@@ -66,7 +67,7 @@ function moodPage() {
   loadDay(moodSel);
 
   return h('div', {}, pageNav(),
-    h('div', { class: 'mood-top' }, pageHead('Mood'), moodChart(mine, editFromChart)),
+    h('div', { class: 'mood-top' }, pageHead('Mood', scopeTag('me')), moodChart(mine, editFromChart)),
     h('p', { class: 'muted mhint' }, tr('点をタップでメモ、2本指で広げると期間が変わります。ここは自分にしか見えません。', 'Tap a dot to see the note; pinch to change the period. Only you can see this.')),
     h('button', { class: 'down', type: 'button', onclick: () => form.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 'ADD MOOD', h('span', { 'aria-hidden': 'true' }, '↓')),
     form);
