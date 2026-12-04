@@ -1,16 +1,16 @@
 // ひとつの記録（場所・好きなもの・贈りもの など）の欄の決まり、カード、詳細、足す・なおす・消す。
-import { h } from './dom.js?v=94';
-import { tr } from './i18n.js?v=94';
-import { dots, today } from './dates.js?v=94';
-import { store, data, me, nameOf, byCreated } from './state.js?v=94';
-import { entryNew, newMark, markSeenNow } from './seen.js?v=94';
-import { ask } from './ask.js?v=94';
-import { photoImg, pickPhoto, morePhotos, allPhotos, moreOf } from './photos.js?v=94';
-import { catLabel, likeCats, isSong, SONG_CAT } from './cats.js?v=94';
-import { songPlayer } from './songs.js?v=94';
-import { showDialog, closeDialog, openForm, F } from './forms.js?v=94';
-import { act } from './shell.js?v=94';
-import { scopeTag } from './scope.js?v=94';
+import { h } from './dom.js?v=95';
+import { tr } from './i18n.js?v=95';
+import { dots, today } from './dates.js?v=95';
+import { store, data, me, nameOf, byCreated } from './state.js?v=95';
+import { entryNew, newMark, markSeenNow } from './seen.js?v=95';
+import { ask } from './ask.js?v=95';
+import { photoImg, pickPhoto, morePhotos, allPhotos, moreOf } from './photos.js?v=95';
+import { catLabel, likeCats, isSong, SONG_CAT } from './cats.js?v=95';
+import { songPlayer } from './songs.js?v=95';
+import { showDialog, closeDialog, openForm, F } from './forms.js?v=95';
+import { act } from './shell.js?v=95';
+import { scopeTag } from './scope.js?v=95';
 
 // Likes のしぼりこみ（えらんでいる種類）と、ひらいているひとこと欄
 let likeFilter = '';

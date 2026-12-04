@@ -1,7 +1,7 @@
 // 地図（Leaflet）と、場所さがし・場所の写真さがし。
-import { h } from './dom.js?v=94';
-import { lang, tr } from './i18n.js?v=94';
-import { TH } from './theme.js?v=94';
+import { h } from './dom.js?v=95';
+import { lang, tr } from './i18n.js?v=95';
+import { TH } from './theme.js?v=95';
 
 let leafletP;
 function leaflet() {

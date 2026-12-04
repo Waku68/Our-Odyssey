@@ -1,18 +1,18 @@
 // MORE：Likes・Gifts・Values・Dislikes・Days をコルクボードで見せる一覧と、それぞれの「VIEW ALL」のページ。
-import { h } from '../dom.js?v=94';
-import { tr } from '../i18n.js?v=94';
-import { md, dots } from '../dates.js?v=94';
-import { data, nameOf } from '../state.js?v=94';
-import { entryNew, newMark, sectionNew } from '../seen.js?v=94';
-import { photoImg } from '../photos.js?v=94';
-import { catLabel, likeCats, isSong } from '../cats.js?v=94';
-import { songBadge } from '../songs.js?v=94';
-import { SECTIONS, fromLabel, catText, likeFilter, setLikeFilter, entryCard, addEntry, openDetail } from '../entries.js?v=94';
-import { draw, pageNav, pageHead } from '../shell.js?v=94';
-import { scopeTag } from '../scope.js?v=94';
-import { writeValue } from './values.js?v=94';
-import { annivLines, addAnniv } from './anniv.js?v=94';
-import { movable, noGlide, hasLayout, resetLayout, boardLook, boardSize, setBoardSize, boardCols, W_MAX, ROWS_MAX } from '../cork.js?v=94';
+import { h } from '../dom.js?v=95';
+import { tr } from '../i18n.js?v=95';
+import { md, dots } from '../dates.js?v=95';
+import { data, nameOf } from '../state.js?v=95';
+import { entryNew, newMark, sectionNew } from '../seen.js?v=95';
+import { photoImg } from '../photos.js?v=95';
+import { catLabel, likeCats, isSong } from '../cats.js?v=95';
+import { songBadge } from '../songs.js?v=95';
+import { SECTIONS, fromLabel, catText, likeFilter, setLikeFilter, entryCard, addEntry, openDetail } from '../entries.js?v=95';
+import { draw, pageNav, pageHead } from '../shell.js?v=95';
+import { scopeTag } from '../scope.js?v=95';
+import { writeValue } from './values.js?v=95';
+import { annivLines, addAnniv } from './anniv.js?v=95';
+import { movable, noGlide, hasLayout, resetLayout, boardLook, boardSize, setBoardSize, boardCols, W_MAX, ROWS_MAX } from '../cork.js?v=95';
 
 function sectionPage(key) {
   const S = SECTIONS[key];
