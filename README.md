@@ -75,6 +75,8 @@ SQL Editor に `supabase/photos.sql` を貼って実行する（ほかの写真�
 
 ビルドなしの静的サイト。`index.html` / `css/style.css` / `js/` / `sw.js`（通知の受け取りと、オフライン用の控え）。
 
+ホーム画面のアイコン（`assets/icon-*.png` `apple-touch-icon.png`）は `tools/icon/` のスクリプトで作る。案の一覧と作りなおし方は `tools/icon/README.md`。
+
 `js/` の中身：
 
 | ファイル | 役割 |
